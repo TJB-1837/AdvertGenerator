@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  countUnits,
   isItemInStock,
   getItemProfit,
   getItemRoi,
@@ -167,8 +168,8 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
     const platformSold = platformItems.filter((item) => item.status === 'sold')
     return {
       platform,
-      count: platformItems.length,
-      sold: platformSold.length,
+      count: countUnits(platformItems),
+      sold: countUnits(platformSold),
       sales: platformSold.reduce((total, item) => total + Number(item.sale_price || 0), 0),
     }
   })
@@ -181,7 +182,7 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
     { label: 'Sold', status: 'sold', color: '#6a994e' },
   ].map((entry) => ({
     ...entry,
-    value: items.filter((item) => item.status === entry.status).length,
+    value: countUnits(items.filter((item) => item.status === entry.status)),
   }))
   const statusMax = Math.max(...statusStats.map((entry) => entry.value), 1)
   const recentItems = [...items]
@@ -219,8 +220,8 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
         </div>
         <div>
           <span>Items in stock</span>
-          <strong>{stockItems.length}</strong>
-          <small>{items.length} recorded overall</small>
+          <strong>{countUnits(stockItems)}</strong>
+          <small>{countUnits(items)} recorded overall</small>
         </div>
         <div>
           <span>Stock potential</span>
@@ -230,7 +231,7 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
         <div>
           <span>Realised sales</span>
           <strong>{formatMoney(realisedSales)}</strong>
-          <small>{soldItems.length} sold items</small>
+          <small>{countUnits(soldItems)} sold items</small>
         </div>
         <div>
           <span>Realised ROI</span>
@@ -273,7 +274,7 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
               <p className="eyebrow">Stock flow</p>
               <h3>Inventory by status</h3>
             </div>
-            <span>{items.length} items</span>
+            <span>{countUnits(items)} items</span>
           </div>
           <div className="status-chart">
             {statusStats.map((entry) => (
@@ -312,7 +313,7 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
             </button>
             <button type="button" onClick={onOpenInventory}>
               <span>
-                <b>{items.filter((item) => item.status === 'to_list').length}</b> items waiting to
+                <b>{countUnits(items.filter((item) => item.status === 'to_list'))}</b> items waiting to
                 list
               </span>
               <strong>Inventory →</strong>

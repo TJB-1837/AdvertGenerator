@@ -145,15 +145,38 @@ export function getLotMetrics(items) {
   const soldValue = soldItems.reduce((total, item) => total + Number(item.sale_price || 0), 0)
   const statuses = ['kept', 'sold', 'listed', 'to_list', 'in_stock', 'in_transit']
     .filter((status) => items.some((item) => item.status === status))
-    .map((status) => ({ status, count: items.filter((item) => item.status === status).length }))
+    .map((status) => ({ status, count: countUnits(items.filter((item) => item.status === status)) }))
 
   return {
-    soldCount: soldItems.length,
-    itemCount: items.length,
+    soldCount: countUnits(soldItems),
+    itemCount: countUnits(items),
     soldValue,
     statuses,
     roi: soldPurchaseValue > 0 ? (realisedProfit / soldPurchaseValue) * 100 : null,
   }
+}
+
+export function countUnits(items) {
+  return items.reduce((total, item) => total + Math.max(1, Number(item.quantity) || 1), 0)
+}
+
+// Redistribute each shipment separately so deleting it still reverses exactly
+// its own shares. Costs without a shipment ledger are preserved as one pool.
+export function allocateLotShipmentCosts(originalItems, allocations, quantities) {
+  const ids = new Set(originalItems.map((item) => item.id))
+  const totals = new Map()
+  for (const allocation of allocations) {
+    if (!ids.has(allocation.item_id)) continue
+    totals.set(allocation.shipment_id, (totals.get(allocation.shipment_id) || 0) + Math.round(Number(allocation.allocated_cost) * 100))
+  }
+  const inboundCents = originalItems.reduce((sum, item) => sum + Math.round(Number(item.inbound_cost || 0) * 100), 0)
+  const trackedCents = [...totals.values()].reduce((sum, cents) => sum + cents, 0)
+  const pools = [...totals.values(), Math.max(0, inboundCents - trackedCents)]
+  const shares = quantities.map(() => 0)
+  for (const cents of pools) {
+    allocateAmountByQuantities(cents / 100, quantities).forEach((share, index) => { shares[index] += Math.round(Number(share) * 100) })
+  }
+  return shares.map((cents) => cents / 100)
 }
 
 export function getStatusLabel(status) {

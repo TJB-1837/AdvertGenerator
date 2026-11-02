@@ -141,7 +141,15 @@ A component is a JavaScript function returning JSX (HTML-like markup). `export` 
 
 Sale costs are monetary totals: marketplace commission plus shipping to the buyer paid by the seller. For a sale of 100 with a 13% commission and 5 shipping, enter 18. Acquisition shipping is included in purchase cost instead. A shipment must contain only additional acquisition costs that were not already entered on the item.
 
-### Import shipments
+### Split quantities and edit lots
+
+After installing `supabase/inventory.sql`, run `supabase/quantity-lots.sql` in Supabase SQL Editor (also required for existing installations).
+
+Use **Split quantity** on any inventory row with more than one unit to separate units with another status, such as Kept or Sold. Acquisition costs, shipment fees and existing sale amounts are divided by physical quantity rather than duplicated. Shipment quantities remain whole units; an accounting cost share can have zero shipped units. Deleting a shipment removes its exact costs from both rows. Enter the actual sale amount on the sold row after splitting when needed.
+
+Use a lot's **Edit** action to edit, add or remove sub-items. Goods, lot delivery and each shipment's existing share of this lot are redistributed by physical quantity on save, including newly added rows. Removing an item preserves its shipment fees within the lot; individual delivery and sale details belonging to the removed item are deleted. Changes elsewhere in the same shipment are unaffected. Shipment allocation quantities are redistributed in whole units and capped to the lot's available physical units when quantities shrink; total fees never shrink. A cost-only allocation can have zero shipped units. Previews include the redistributed shipment fees and final prices, and removals can be undone before saving. Changes are saved together or rolled back together. Inventory and overview counters show physical units. Re-run `supabase/quantity-lots.sql` to install the updated RPCs and allow zero-quantity accounting shares.
+
+### Import shipment costs
 
 Use **Inventory > Import shipment** to manage import delivery, VAT and forwarding costs. Select items or lots and their physical quantities, then enter delivery and any optional fees. Each row previews its current total cost, added fees and new final cost. If only some units travel, those new fees are added to the inventory row total; the preview also includes the other units on that row.
 
@@ -169,6 +177,7 @@ The SQL regression runner uses a temporary PGlite installation (PostgreSQL in me
 npm install --prefix "$env:TEMP/adrafteo-sql-validation" --no-save --package-lock=false --ignore-scripts @electric-sql/pglite
 $env:ADRAFTEO_PGLITE_MODULE = "$env:TEMP/adrafteo-sql-validation/node_modules/@electric-sql/pglite/dist/index.js"
 node tests/inventory-sql.mjs
+node tests/quantity-lots-sql.mjs
 ```
 
 The import-page browser regression runner uses local Chrome and temporary Playwright tooling. It runs against fictitious inventory and never connects to Supabase:
@@ -178,6 +187,7 @@ npm.cmd install --prefix "$env:TEMP/adrafteo-browser-validation" --no-save --pac
 $env:ADRAFTEO_PLAYWRIGHT_MODULE = "$env:TEMP/adrafteo-browser-validation/node_modules/playwright/index.mjs"
 node tests/import-shipment-browser.mjs
 node tests/auth-browser.mjs
+node tests/quantity-lots-browser.mjs
 ```
 
 Desktop and mobile screenshots are written to the temporary `adrafteo-browser-validation` folder. Set `ADRAFTEO_BROWSER_EXECUTABLE` to use another installed Chromium browser.

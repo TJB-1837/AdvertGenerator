@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   formatMoney,
+  countUnits,
   formatDate,
   isItemInStock,
   getItemProfit,
@@ -24,6 +25,7 @@ export function InventoryPage({
   onEditLot,
   onDelete,
   onDuplicate,
+  onSplit,
   onDuplicateLot,
   onDeleteLot,
   onDeleteShipment,
@@ -170,8 +172,8 @@ export function InventoryPage({
       <section className="stats-row stats-row--inventory">
         <div className="stat-card">
           <span>Items</span>
-          <strong>{items.length}</strong>
-          <small>{stockItems.length} in stock</small>
+          <strong>{countUnits(items)}</strong>
+          <small>{countUnits(stockItems)} in stock</small>
         </div>
         <div className="stat-card">
           <span>Purchase value</span>
@@ -186,7 +188,7 @@ export function InventoryPage({
         <div className="stat-card">
           <span>Realised sales</span>
           <strong>{formatMoney(realisedSales)}</strong>
-          <small>{soldItems.length} sold</small>
+          <small>{countUnits(soldItems)} sold</small>
         </div>
         <div className="stat-card">
           <span>Realised ROI</span>
@@ -201,7 +203,7 @@ export function InventoryPage({
             className={`filter-button ${filter === 'all' ? 'filter-button--active' : ''}`}
             onClick={() => setFilter('all')}
           >
-            All <span>{items.length}</span>
+            All <span>{countUnits(items)}</span>
           </button>
           <button
             type="button"
@@ -327,6 +329,7 @@ export function InventoryPage({
                       onEdit={onEdit}
                       onEditLot={onEditLot}
                       onDuplicate={onDuplicate}
+                      onSplit={onSplit}
                       onGenerate={onGenerate}
                       onGenerateLot={onGenerateLot}
                     />
@@ -345,6 +348,7 @@ export function InventoryPage({
                     >
                       <span className="inventory-tree__name">
                         <strong>{item.name}</strong>
+                        <small>{item.quantity || 1} units</small>
                         <small>
                           {item.item_type || 'Uncategorised'} ·{' '}
                           {item.condition || 'Condition not set'}
@@ -392,6 +396,7 @@ export function InventoryPage({
                         >
                           Duplicate
                         </button>
+                        {Number(item.quantity) > 1 && <button type="button" className="button button--ghost" onClick={() => onSplit(item)}>Split quantity</button>}
                         <button
                           type="button"
                           className="button button--danger"

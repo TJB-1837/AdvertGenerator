@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   isItemInStock,
+  countUnits,
+  getLotMetrics,
+  allocateLotShipmentCosts,
   getItemProfit,
   getItemRoi,
   getItemEffectiveBasePurchasePrice,
@@ -17,6 +20,26 @@ import {
   formatMoneyInput,
   parseMoneyInput,
 } from '../src/lib/workspace.js'
+
+test('splitting rows keeps physical inventory and status counts stable', () => {
+  const rows = [{ quantity: 3, status: 'sold' }, { quantity: 2, status: 'kept' }]
+  assert.equal(countUnits(rows), 5)
+  const metrics = getLotMetrics(rows)
+  assert.equal(metrics.itemCount, 5)
+  assert.equal(metrics.soldCount, 3)
+  assert.deepEqual(metrics.statuses, [{ status: 'kept', count: 2 }, { status: 'sold', count: 3 }])
+})
+
+test('lot shipment previews preserve each shipment cent when adding/removing rows', () => {
+  const items = [{id:'a',inbound_cost:10.02},{id:'b',inbound_cost:5.01}]
+  const allocations = [
+    {shipment_id:'one',item_id:'a',allocated_cost:10.01},
+    {shipment_id:'two',item_id:'b',allocated_cost:5.01},
+    {shipment_id:'one',item_id:'outside',allocated_cost:100},
+  ]
+  assert.deepEqual(allocateLotShipmentCosts(items,allocations,[1,1,1]),[5.01,5.01,5.01])
+  assert.deepEqual(allocateLotShipmentCosts(items,allocations,[1]),[15.03])
+})
 
 test('kept, sold and transit items do not count as stock', () => {
   assert.deepEqual(

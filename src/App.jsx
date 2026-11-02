@@ -16,7 +16,8 @@ import { Footer } from './pages/PublicPages'
 import { TemplateCard } from './components/Templates'
 import { Modal } from './components/Modal'
 import { TemplateForm, CrossVariablesPanel, GeneratorPanel } from './components/TemplateForms'
-import { InventoryForm, LotFormV2, LotSettingsForm } from './components/InventoryForms'
+import { InventoryForm, LotFormV2 } from './components/InventoryForms'
+import { FullLotEditor, SplitQuantityForm } from './components/InventoryQuantityForms'
 import { ShipmentPage } from './pages/ShipmentPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { InventoryPage } from './pages/InventoryPage'
@@ -35,10 +36,11 @@ function App() {
   const [generatorTemplate, setGeneratorTemplate] = useState(null)
   const [inventoryEditor, setInventoryEditor] = useState(null)
   const [lotEditor, setLotEditor] = useState(null)
+  const [splitItem, setSplitItem] = useState(null)
   const lotCreationDirty = useRef(false)
   const closeLotEditor = () => {
-    if (!lotEditor?.id && lotCreationDirty.current && !window.confirm(
-      'Leave lot creation? Your unsaved changes will be lost.',
+    if (lotCreationDirty.current && !window.confirm(
+      'Leave lot editing? Your unsaved changes will be lost.',
     )) return
     setLotEditor(null)
   }
@@ -504,22 +506,23 @@ function App() {
   }
 
   const handleUpdateInventoryLot = async (draft) => {
-    const { id, created_at, updated_at, user_id, ...payload } = draft
-    const { data, error: updateError } = await supabase
-      .from('inventory_lots')
-      .update(payload)
-      .eq('id', id)
-      .eq('user_id', session.user.id)
-      .select()
-      .single()
-
-    if (updateError) {
-      setError(updateError.message)
-      return
-    }
-
-    await refreshInventory()
+    const { data, error: updateError } = await supabase.rpc('save_inventory_lot_items', { draft })
+    if (updateError) throw updateError
+    setInventoryItems(data.items)
+    setInventoryLots(data.lots)
+    setInventoryShipments(data.shipments)
+    setShipmentAllocations(data.allocations)
     setLotEditor(null)
+  }
+
+  const handleSplitQuantity = async (draft) => {
+    const { data, error: splitError } = await supabase.rpc('split_inventory_item', draft)
+    if (splitError) throw splitError
+    setInventoryItems(data.items)
+    setInventoryLots(data.lots)
+    setInventoryShipments(data.shipments)
+    setShipmentAllocations(data.allocations)
+    setSplitItem(null)
   }
 
   const handleGenerateLot = (lot, items, template) => {
@@ -870,6 +873,7 @@ function App() {
               setShipmentEditor(true)
             }}
             onEdit={setInventoryEditor}
+            onSplit={setSplitItem}
             onEditLot={setLotEditor}
             onDelete={handleDeleteInventoryItem}
             onDuplicate={handleDuplicateInventoryItem}
@@ -948,11 +952,14 @@ function App() {
           wide
         >
           {lotEditor.id ? (
-            <LotSettingsForm
+            <FullLotEditor
               lot={lotEditor}
+              allocations={shipmentAllocations}
               templates={templates}
+              items={inventoryItems.filter((item) => item.lot_id === lotEditor.id)}
+              dirtyRef={lotCreationDirty}
               onSave={handleUpdateInventoryLot}
-              onCancel={() => setLotEditor(null)}
+              onCancel={closeLotEditor}
             />
           ) : (
             <LotFormV2
@@ -965,6 +972,9 @@ function App() {
         </Modal>
       ) : null}
 
+      {splitItem ? <Modal title="Split quantity" subtitle="Separate units to keep, list or sell independently." onClose={() => setSplitItem(null)}>
+        <SplitQuantityForm item={splitItem} onSave={handleSplitQuantity} onCancel={() => setSplitItem(null)} />
+      </Modal> : null}
       {showFeedback ? <FeedbackPanel onClose={() => setShowFeedback(false)} /> : null}
       <Footer />
     </div>

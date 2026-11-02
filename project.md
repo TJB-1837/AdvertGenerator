@@ -37,6 +37,9 @@ Advert generation runs in the browser. It replaces variables such as `[Brand]`, 
 
 ## Implemented
 
+- Atomic quantity splitting shares acquisition costs, shipment fees and sale totals by physical quantity with exact-cent conservation, independently of whole-unit shipment quantities. Cost-only allocations may have zero shipped units; shipment deletion still reverses every share. Overview, inventory and lot counts use physical quantities.
+- Full lot editing supports adding/removing sub-items, quantities/statuses and item details with unsaved protection and undo for pending removals. Goods, lot delivery and each shipment's existing lot share are redistributed by quantity across all remaining rows, including new ones; other lots/standalone shares of a shipment are unchanged. Physical shipment allocations remain whole and are capped to the corrected lot quantity; costs are conserved. Removed individual delivery/sale details are deleted. Previews match the per-shipment cent allocation. RPCs reject stale edits and require explicit removed IDs/versions; the entire update rolls back on error. Re-run `supabase/quantity-lots.sql` after `supabase/inventory.sql` for the updated RPCs, owned-allocation update policy and zero-quantity accounting shares.
+
 - Lot creation now confirms discarding unsaved input when closing with the cross, backdrop or Cancel, and warns before browser refresh/closure. Empty forms close directly; successful saves remain uninterrupted.
 
 - Fixed local `vercel dev` startup for the static build configuration: explicitly use `npm run dev` instead of an inferred Yarn command and make Vite honour Vercel's `PORT`, with strict port binding when supplied. Normal Vite development still defaults to port 5173.
@@ -103,7 +106,7 @@ Advert generation runs in the browser. It replaces variables such as `[Brand]`, 
 - Inventory dashboard with stock, purchase value, target sale value, realised sales, and realised ROI
 - Inventory items can launch their linked template in the advert generator, with obvious item values prefilled when variable names match
 - Inventory lots can group multiple detailed items under one expandable summary row; standalone items remain supported
-- Inventory now uses one compact folder-style list for standalone items and expandable lots, with lot/item sold-count and ROI pills that preserve item-based dashboard counts
+- Inventory uses one compact folder-style list for standalone items and expandable lots, with physical-unit sold counts and ROI pills.
 - Inventory lots and standalone items share one sortable stream and can be ordered by purchase date, purchase price, or name in ascending or descending order
 - Inventory items and lot sub-items support an `In transit` status; transit items remain visible and filterable but are excluded from the in-stock dashboard count
 - Lots now also have an independent `In transit` status shown on the lot row and editable separately from each sub-item status

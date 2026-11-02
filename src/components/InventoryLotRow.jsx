@@ -10,6 +10,7 @@ export function InventoryLotRow({
   onDuplicateLot,
   onEdit,
   onDuplicate,
+  onSplit,
   onGenerateLot,
   onEditLot,
   onGenerate,
@@ -111,6 +112,7 @@ export function InventoryLotRow({
               <article className="inventory-tree__row inventory-tree__row--item" key={item.id}>
                 <span className="inventory-tree__name">
                   <strong>{item.name}</strong>
+                  <small>{item.quantity || 1} units</small>
                   <small>
                     {item.item_type || 'Uncategorised'} · {item.condition || 'Condition not set'}
                   </small>
@@ -151,6 +153,7 @@ export function InventoryLotRow({
                   >
                     Duplicate
                   </button>
+                  {Number(item.quantity) > 1 && <button type="button" className="button button--ghost" onClick={() => onSplit(item)}>Split quantity</button>}
                 </span>
               </article>
             )
