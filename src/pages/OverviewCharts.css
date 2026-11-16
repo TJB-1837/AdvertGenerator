@@ -1,0 +1,77 @@
+.app-shell .overview-page {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.app-shell .overview-page > * { min-width: 0; }
+
+.app-shell .comparison-chart__spent {
+  position: relative;
+  padding-bottom: 28px;
+}
+
+.app-shell .comparison-chart__arrival-tick {
+  position: absolute;
+  top: -5px;
+  height: 32px;
+  width: 2px;
+  background: #333745;
+  transform: translateX(-1px);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.app-shell .comparison-chart__arrival-value {
+  position: absolute;
+  top: 32px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: #333745;
+}
+
+.app-shell .cash-flow-section {
+  min-width: 0;
+  margin-top: 22px;
+}
+
+.app-shell .cash-flow-heading,
+.app-shell .cash-flow-legend,
+.app-shell .cash-flow-legend span,
+.app-shell .cash-flow-interval,
+.app-shell .cash-flow-navigation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-shell .cash-flow-heading h3 { margin: 0; }
+.app-shell .cash-flow-legend { gap: 20px; font-size: 12px; color: #625b61; }
+.app-shell .cash-flow-legend span { gap: 7px; }
+.app-shell .cash-flow-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.app-shell .cash-flow-in { fill: #477d3f; background: #477d3f; }
+.app-shell .cash-flow-out { fill: #ce8db2; background: #ce8db2; }
+.app-shell .cash-flow-interval { margin-left: auto; font-size: 12px; }
+.app-shell .cash-flow-interval select { width: auto; min-height: 36px; padding: 6px 12px; background: white; color: #333745; border: 1px solid #e3dce1; border-radius: 9px; }
+.app-shell .cash-flow-summary { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 24px 0 18px; }
+.app-shell .cash-flow-summary span { display: grid; gap: 5px; color: #71666e; font-size: 12px; }
+.app-shell .cash-flow-summary strong { font-size: 21px; color: #333745; font-variant-numeric: tabular-nums; }
+.app-shell .cash-flow-navigation { justify-content: flex-end; font-size: 12px; margin-bottom: 10px; }
+.app-shell .cash-flow-navigation button { min-width: 36px; padding: 6px 10px; }
+.app-shell .cash-flow-scroll { overflow-x: auto; }
+.app-shell .cash-flow-plot { display: block; width: 100%; min-width: 740px; }
+.app-shell .cash-flow-plot text { font-size: 11px; fill: #776f77; }
+.app-shell .cash-flow-grid { stroke: #eee9ed; stroke-dasharray: 3 4; }
+.app-shell .cash-flow-period { cursor: pointer; }
+.app-shell .cash-flow-period:focus { outline: 2px solid #477d3f; outline-offset: -2px; }
+.app-shell .cash-flow-detail { min-height: 20px; margin: 10px 0; font-size: 12px; color: #333745; font-variant-numeric: tabular-nums; }
+.app-shell .cash-flow-note { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: #71666e; }
+
+@media (max-width: 600px) {
+  .app-shell .cash-flow-heading { gap: 16px; }
+  .app-shell .cash-flow-interval { margin-left: 0; }
+  .app-shell .cash-flow-navigation { justify-content: space-between; gap: 6px; }
+  .app-shell .cash-flow-summary { gap: 14px 24px; }
+  .app-shell .cash-flow-summary strong { font-size: 18px; }
+}

@@ -760,6 +760,9 @@ function App() {
         {activeView === 'overview' ? (
           <OverviewPage
             items={inventoryItems}
+            lots={inventoryLots}
+            shipments={inventoryShipments}
+            allocations={shipmentAllocations}
             templates={templates}
             onOpenTemplates={() => setActiveView('templates')}
             onOpenInventory={() => setActiveView('inventory')}

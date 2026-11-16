@@ -10,6 +10,7 @@ import {
   getItemPlatforms,
 } from '../lib/workspace'
 import { InventoryLotRow } from '../components/InventoryLotRow'
+import { compareInventoryEntries, getItemSortValues, getLotSortValues } from '../lib/inventory-sort'
 
 export function InventoryPage({
   items,
@@ -72,67 +73,28 @@ export function InventoryPage({
     })
     .filter(({ visible }) => visible)
   const visibleCount = standaloneItems.length + visibleLots.length
-  const getLotPurchaseValue = (lot, lotItems) =>
-    lot.purchase_price ??
-    lotItems.reduce((total, item) => total + Number(item.purchase_price || 0), 0)
-  const getLotPurchaseDate = (lot, lotItems) =>
-    lot.purchase_date ??
-    lotItems
-      .map((item) => item.purchase_date)
-      .filter(Boolean)
-      .sort()[0] ??
-    ''
-  const compareEntries = (first, second) => {
-    let firstValue
-    let secondValue
-
-    if (sortBy === 'name') {
-      firstValue = first.name.toLowerCase()
-      secondValue = second.name.toLowerCase()
-    } else if (sortBy === 'purchase_price') {
-      firstValue = first.purchaseValue
-      secondValue = second.purchaseValue
-    } else {
-      firstValue = first.purchaseDate
-      secondValue = second.purchaseDate
-    }
-
-    if (firstValue === secondValue) {
-      return first.name.localeCompare(second.name)
-    }
-
-    if (sortBy === 'purchase_date' && (!firstValue || !secondValue)) {
-      return !firstValue ? 1 : -1
-    }
-
-    const comparison = firstValue < secondValue ? -1 : 1
-    return sortDirection === 'asc' ? comparison : -comparison
-  }
+  const compareEntries = (first, second) => compareInventoryEntries(first, second, sortBy, sortDirection)
   const sortedEntries = [
     ...visibleLots.map(({ lot, items: lotItems }) => ({
       type: 'lot',
       key: lot.id,
-      name: lot.name,
-      purchaseDate: getLotPurchaseDate(lot, lotItems),
-      purchaseValue: getLotPurchaseValue(lot, lotItems),
+      ...getLotSortValues(lot, lotItems),
       lot,
-      items: lotItems,
+      items: [...lotItems].sort((a, b) => compareEntries(getItemSortValues(a), getItemSortValues(b))),
     })),
     ...standaloneItems.map((item) => ({
       type: 'item',
       key: item.id,
-      name: item.name,
-      purchaseDate: item.purchase_date ?? '',
-      purchaseValue: Number(item.purchase_price || 0),
+      ...getItemSortValues(item),
       item,
     })),
   ].sort(compareEntries)
   const sortDirectionLabel =
-    sortBy === 'purchase_date'
+    ['purchase_date', 'sale_date'].includes(sortBy)
       ? sortDirection === 'asc'
         ? 'Oldest first'
         : 'Newest first'
-      : sortBy === 'purchase_price'
+      : sortBy !== 'name'
         ? sortDirection === 'asc'
           ? 'Lowest first'
           : 'Highest first'
@@ -254,6 +216,9 @@ export function InventoryPage({
             <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
               <option value="purchase_date">Purchase date</option>
               <option value="purchase_price">Purchase price</option>
+              <option value="resale_value">Resale value (sold / target)</option>
+              <option value="roi">ROI</option>
+              <option value="sale_date">Sale date</option>
               <option value="name">Name</option>
             </select>
           </label>

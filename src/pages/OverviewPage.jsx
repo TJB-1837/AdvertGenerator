@@ -1,3 +1,5 @@
+import { CashFlowChart } from '../components/CashFlowChart'
+import './OverviewCharts.css'
 import {
   formatMoney,
   countUnits,
@@ -12,6 +14,8 @@ function ComparisonBarChart({ invested, recovered, potential, items }) {
   const maximum = Math.max(invested, futureRevenue, 1)
   const recoveredWidth = (recovered / maximum) * 100
   const potentialWidth = (potential / maximum) * 100
+  const arrivedValue = items.filter((item) => item.status !== 'in_transit')
+    .reduce((total, item) => total + Number(item.purchase_price || 0), 0)
   const statusSegments = ['kept', 'sold', 'listed', 'to_list', 'in_stock', 'in_transit'].map(
     (status) => ({
       status,
@@ -32,13 +36,14 @@ function ComparisonBarChart({ invested, recovered, potential, items }) {
     <div
       className="comparison-chart"
       role="img"
-      aria-label={`Money spent ${formatMoney(invested)}, realised revenue ${formatMoney(recovered)}, and potential resale value ${formatMoney(potential)}`}
+      aria-label={`Money spent ${formatMoney(invested)}, already arrived ${formatMoney(arrivedValue)}, realised revenue ${formatMoney(recovered)}, and potential resale value ${formatMoney(potential)}`}
     >
       <div className="comparison-chart__row">
         <div className="comparison-chart__label">
           <span>Money spent</span>
           <strong>{formatMoney(invested)}</strong>
         </div>
+        <div className="comparison-chart__spent">
         <div className="comparison-chart__track">
           {statusSegments.map(({ status, value }) => (
             <i
@@ -48,6 +53,11 @@ function ComparisonBarChart({ invested, recovered, potential, items }) {
               title={`${statusLabels[status]}: ${formatMoney(value)} (${invested > 0 ? ((value / invested) * 100).toFixed(1) : '0.0'}%)`}
             />
           ))}
+        </div>
+        {invested > 0 && <>
+          <i className="comparison-chart__arrival-tick" style={{ left: `${arrivedValue / maximum * 100}%` }} aria-hidden="true" />
+          <span className="comparison-chart__arrival-value" style={{ left: `clamp(78px, ${arrivedValue / maximum * 100}%, calc(100% - 78px))` }} aria-hidden="true">Arrived {formatMoney(arrivedValue)}</span>
+        </>}
         </div>
         <div className="comparison-chart__legend comparison-chart__legend--spent">
           {statusSegments.map(({ status, value }) => (
@@ -150,7 +160,7 @@ function InventoryValueChart({ items }) {
   )
 }
 
-export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventory }) {
+export function OverviewPage({ items, templates, lots = [], shipments = [], allocations = [], onOpenTemplates, onOpenInventory }) {
   const soldItems = items.filter((item) => item.status === 'sold')
   const stockItems = items.filter(isItemInStock)
   const investedValue = items.reduce((total, item) => total + Number(item.purchase_price || 0), 0)
@@ -354,6 +364,8 @@ export function OverviewPage({ items, templates, onOpenTemplates, onOpenInventor
           <InventoryValueChart items={items} />
         </section>
       </div>
+
+      <CashFlowChart items={items} lots={lots} shipments={shipments} allocations={allocations} />
 
       <section className="overview-section overview-section--activity">
         <div className="overview-section__heading">
