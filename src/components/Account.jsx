@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getOAuthReturnError, clearOAuthReturnError } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import { toUserMessage } from '../lib/errors'
 import { currencyOptions } from '../lib/workspace'
 import { Modal } from './Modal'
 
@@ -157,7 +158,6 @@ export function AccountPanel({
   session,
   onClose,
   onDeleted,
-  onOpenFaq,
   dateFormat,
   onDateFormatChange,
   currency,
@@ -211,7 +211,7 @@ export function AccountPanel({
 
     if (deleteError) {
       setIsSaving(false)
-      setError(deleteError.message)
+      setError(toUserMessage(deleteError))
       return
     }
 

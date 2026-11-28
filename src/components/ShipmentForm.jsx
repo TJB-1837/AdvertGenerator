@@ -3,7 +3,6 @@ import { MoneyInput } from './MoneyInput'
 import {
   currencySettings,
   formatMoney,
-  formatMoneyInput,
   parseMoneyInput,
   getItemQuantity,
   getItemUnitValue,

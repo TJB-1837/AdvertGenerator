@@ -55,7 +55,7 @@ try {
       : { channel: 'chrome' }),
     headless: true,
   })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 1000 } })
   page.setDefaultTimeout(15000)
   const errors = []
   page.on('pageerror', (e) => {

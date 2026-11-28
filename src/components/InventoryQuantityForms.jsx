@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MoneyInput } from './MoneyInput'
 import { allocateAmountByQuantities, allocateLotShipmentCosts, formatMoney, parseMoneyInput, getItemPlatforms, platformOptions } from '../lib/workspace'
+import { toUserMessage } from '../lib/errors'
 
 const statuses = ['kept', 'in_stock', 'to_list', 'listed', 'sold', 'in_transit']
 function StatusSelect({ value, onChange }) {
@@ -19,7 +20,7 @@ export function SplitQuantityForm({ item, onSave, onCancel }) {
     if (busy) return
     setBusy(true); setError('')
     try { await onSave({ item_id: item.id, split_quantity: Number(quantity), split_status: status, expected_updated_at: item.updated_at }) }
-    catch (failure) { setError(failure.message) }
+    catch (failure) { setError(toUserMessage(failure)) }
     finally { setBusy(false) }
   }}>
     <p><strong>{item.name}</strong> · {item.quantity} units. All monetary amounts are totals for each row.</p>
@@ -60,7 +61,7 @@ export function FullLotEditor({ lot, items: initialItems, allocations = [], temp
     if (busy) return
     setBusy(true); setError('')
     try { await onSave({ id: lot.id, updated_at: lot.updated_at, name: name.trim(), notes, goods_total: Number(goods), shipping_total: Number(shipping), items, removed_items: removedItems.map(({ id, updated_at }) => ({ id, updated_at })), ...details }) }
-    catch (failure) { setError(failure.message) }
+    catch (failure) { setError(toUserMessage(failure)) }
     finally { setBusy(false) }
   }}>
     <label><span>Lot name</span><input required value={name} onChange={(event) => setName(event.target.value)} /></label>

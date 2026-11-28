@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-const { PGlite } = await import(pathToFileURL(process.env.ADRAFTEO_PGLITE_MODULE).href)
+const { PGlite } = await import(process.env.ADRAFTEO_PGLITE_MODULE ? pathToFileURL(process.env.ADRAFTEO_PGLITE_MODULE).href : '@electric-sql/pglite')
 const db = new PGlite()
 try {
   await db.exec(`create role authenticated; create schema auth;
@@ -9,7 +9,7 @@ try {
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create table public.templates(id uuid primary key);
     grant usage on schema public,auth to authenticated; grant execute on function auth.uid() to authenticated;`)
-  for (const file of ['inventory.sql', 'quantity-lots.sql', 'quantity-lots.sql']) await db.exec(fs.readFileSync(new URL(`../supabase/${file}`, import.meta.url), 'utf8'))
+  for (const file of ['inventory.sql', 'quantity-lots.sql', 'quantity-lots.sql', 'inventory-integrity.sql', 'inventory-integrity.sql']) await db.exec(fs.readFileSync(new URL(`../supabase/${file}`, import.meta.url), 'utf8'))
   await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated;
     insert into auth.users values('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
     set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);

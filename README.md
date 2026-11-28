@@ -45,25 +45,18 @@ npm run build
 
 ## Supabase setup
 
-Create a `templates` table with these columns:
+Run these SQL files from the Supabase SQL Editor, in this order. Every file can be run again safely.
 
-```text
-id          uuid primary key
-user_id     uuid referencing auth.users
-name        text
-title       text
-content     text
-created_at  timestamptz
-updated_at  timestamptz
-```
+1. `supabase/templates.sql` creates the templates table, its access policies and the `updated_at` trigger.
+2. `supabase/cross_variables.sql` stores default values shared by all templates.
+3. `supabase/default_template.sql` adds a personal sneaker resale starter template to new and existing accounts.
+4. `supabase/inventory.sql` creates the inventory schema, access policies and transactional shipment functions.
+5. `supabase/quantity-lots.sql` adds quantity splitting and full lot editing.
+6. `supabase/inventory-integrity.sql` makes the database derive every item cost total and creates lots atomically. The workspace needs it to create or duplicate lots.
+7. `supabase/feedback.sql` creates the feedback table and allows public submissions without allowing public reads.
+8. `supabase/delete_my_account.sql` creates the secure account deletion function used by the account settings panel.
 
-Enable Row Level Security and add policies so users can only access their own templates.
-
-Run these SQL files from the Supabase SQL Editor:
-
-- `supabase/feedback.sql` creates the feedback table and allows public submissions without allowing public reads.
-- `supabase/delete_my_account.sql` creates the secure account deletion function used by the account settings panel.
-- `supabase/default_template.sql` adds a personal sneaker resale starter template to new and existing accounts.
+On an existing project, run `templates.sql` and `inventory-integrity.sql` once before deploying this version of the frontend. If your templates table already has policies with other names, they keep working alongside the new ones; delete the duplicates from **Authentication > Policies** if you prefer.
 
 Enable email/password authentication in **Authentication > Providers**. Email confirmation can remain disabled during early testing, then be enabled before a public launch.
 
@@ -91,6 +84,20 @@ Setup reference: [Supabase Google sign-in documentation](https://supabase.com/do
 - Safe close confirmation for unsaved template and generator data
 - Account password change and permanent account deletion
 - Feedback form stored in Supabase
+
+## Checks
+
+```powershell
+npm run lint          # ESLint
+npm test              # unit tests
+npm run test:sql      # SQL migrations and functions, in an in-memory PostgreSQL (PGlite)
+npm run build
+npm run test:built    # pre-rendered pages, sitemap and metadata
+npm run test:browser  # Playwright with the installed Chrome
+npm run check         # everything except the browser tests
+```
+
+GitHub Actions runs all of them on every push to `master` and on pull requests (`.github/workflows/ci.yml`).
 
 ## Deploy to Vercel
 
@@ -122,6 +129,8 @@ After deployment, add the Vercel URL in Supabase under **Authentication > URL Co
 - Never expose a Supabase `service_role` key in the frontend.
 - The Supabase publishable key is designed to be used in the browser, with RLS protecting the data.
 - Feedback is intentionally insert-only from the public application. Read feedback from the Supabase dashboard.
+- `vercel.json` sends security headers on every page. The Content Security Policy starts in report-only mode: check the browser console for violations on the live site, then rename the header to `Content-Security-Policy` to enforce it.
+- Cost totals (`purchase_price`, `final_price`) and shipment shares are computed by the database. The browser never sends `inbound_cost` or `lot_shipping_cost`.
 
 ## Current scope
 
@@ -131,8 +140,10 @@ Adrafteo is currently an early beta. Templates and feedback are persisted in Sup
 
 - `src/App.jsx`: connects the session, loaded data, navigation and save/delete actions.
 - `src/pages/`: full screens (public pages, Overview, Inventory and the dedicated Import shipment page). Import page styles are scoped in `ShipmentPage.css`.
-- `src/components/`: forms, cards and dialogs. For example, `ShipmentForm.jsx` handles the shipment form, and `InventoryForms.jsx` contains item creation, lot creation and lot editing.
+- `src/components/`: forms, cards and dialogs. For example, `ShipmentForm.jsx` handles the shipment form, and `InventoryItemForm.jsx` handles one item and `LotCreateForm.jsx` creates a lot (`InventoryQuantityForms.jsx` edits lots and splits quantities).
+- `src/hooks/`: data and state used by `App.jsx`: `useInventory`, `useTemplates`, `usePreferences` (date format and currency, with the exchange rate locked when the currency is chosen) and `useWorkspaceView` (the section shown, kept in the URL as `/app?view=inventory`).
 - `src/lib/workspace.js`: shared calculations, formatting, currency settings and template variable replacement.
+- `src/lib/errors.js`: turns database and network errors into messages for sellers.
 - `src/lib/supabase.js`: the Supabase client.
 - `src/styles.css`: the shared stylesheet; legacy overrides remain for a separate visual cleanup.
 - `supabase/inventory.sql`: inventory schema, access policies and transactional shipment functions.

@@ -16,6 +16,9 @@ grant usage on schema public,auth to authenticated;grant execute on function aut
   const sql = fs.readFileSync(new URL('../supabase/inventory.sql', import.meta.url), 'utf8')
   await db.exec(sql)
   await db.exec(sql)
+  const integrity = fs.readFileSync(new URL('../supabase/inventory-integrity.sql', import.meta.url), 'utf8')
+  await db.exec(integrity)
+  await db.exec(integrity)
   console.log('PASS: migration applies twice')
   await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated;
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');

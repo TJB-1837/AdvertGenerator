@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
-const { chromium } = await import(pathToFileURL(process.env.ADRAFTEO_PLAYWRIGHT_MODULE).href)
+const { chromium } = await import(process.env.ADRAFTEO_PLAYWRIGHT_MODULE ? pathToFileURL(process.env.ADRAFTEO_PLAYWRIGHT_MODULE).href : 'playwright')
 const fixtureId = '\0virtual:overview-charts.jsx'
 const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {OverviewPage} from '/src/pages/OverviewPage.jsx';import '/src/styles.css';
 const date=new Date().toISOString().slice(0,10);
@@ -20,7 +20,7 @@ let browser
 try {
   await server.listen()
   browser = await chromium.launch({ channel: 'chrome', headless: true })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 1000 } })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/__overview`)

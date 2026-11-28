@@ -1,12 +1,12 @@
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
-const { chromium } = await import(pathToFileURL(process.env.ADRAFTEO_PLAYWRIGHT_MODULE).href)
+const { chromium } = await import(process.env.ADRAFTEO_PLAYWRIGHT_MODULE ? pathToFileURL(process.env.ADRAFTEO_PLAYWRIGHT_MODULE).href : 'playwright')
 const fixtureId = '\0virtual:quantity-preview.jsx'
 const fixture = `import React,{useRef} from 'react';import {createRoot} from 'react-dom/client';import {FullLotEditor,SplitQuantityForm} from '/src/components/InventoryQuantityForms.jsx';import {Modal} from '/src/components/Modal.jsx';import '/src/styles.css';
 const lot={id:'lot',name:'Blind bags',status:'in_stock',seller_to_forwarder_cost:10,updated_at:'2026-01-01'};
 const items=[{id:'a',name:'Bag A',quantity:3,status:'in_stock',base_purchase_price:60,seller_to_forwarder_cost:5,inbound_cost:15,created_at:'2026-01-01',updated_at:'2026-01-01'},{id:'b',name:'Bag B',quantity:2,status:'kept',base_purchase_price:40,inbound_cost:0,created_at:'2026-01-02',updated_at:'2026-01-01'}];
-function Preview(){const dirty=useRef(false);window.__dirty=()=>dirty.current;const save=async draft=>{window.__saved=draft;if(window.__fail)throw new Error('Save failed');};return React.createElement('div',{className:'app-shell'},React.createElement(Modal,{wide:true,title:'Test',subtitle:'Quantity forms',onClose:()=>{window.__closed=!dirty.current||confirm('Discard?')}},location.hash==='#split'?React.createElement(SplitQuantityForm,{item:items[0],onSave:save,onCancel:()=>{}}):React.createElement(FullLotEditor,{lot,items,templates:[],dirtyRef:dirty,onSave:save,onCancel:()=>{}})))};createRoot(document.getElementById('root')).render(React.createElement(Preview));`
+function Preview(){const dirty=useRef(false);window.__dirty=()=>dirty.current;const save=async draft=>{window.__saved=draft;if(window.__fail)throw Object.assign(new Error('Save failed'),{code:'P0001'});};return React.createElement('div',{className:'app-shell'},React.createElement(Modal,{wide:true,title:'Test',subtitle:'Quantity forms',onClose:()=>{window.__closed=!dirty.current||confirm('Discard?')}},location.hash==='#split'?React.createElement(SplitQuantityForm,{item:items[0],onSave:save,onCancel:()=>{}}):React.createElement(FullLotEditor,{lot,items,templates:[],dirtyRef:dirty,onSave:save,onCancel:()=>{}})))};createRoot(document.getElementById('root')).render(React.createElement(Preview));`
 const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), appType: 'custom', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'quantity-fixture', resolveId(id) { if(id==='virtual:quantity-preview.jsx') return fixtureId }, load(id) { if(id===fixtureId) return fixture } }] })
 server.middlewares.use('/__quantity-preview', async (req, res, next) => {
   try {
@@ -18,7 +18,7 @@ let browser
 try {
   await server.listen()
   browser = await chromium.launch({ channel: 'chrome', headless: true })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 1000 } })
   const errors = []
   page.on('dialog', dialog => dialog.accept())
   page.on('pageerror', error => errors.push(error.message))

@@ -17,7 +17,7 @@ export function TemplateCard({ template, onEdit, onGenerate, onDuplicate, onDele
           <button
             type="button"
             className="icon-button"
-            onClick={() => onDelete(template.id)}
+            onClick={() => onDelete(template)}
             aria-label={`Delete ${template.name}`}
           >
             ×

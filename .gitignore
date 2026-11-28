@@ -15,3 +15,11 @@ node_modules/
 
 # stitch folder
 stitch_adrafteo_maquette
+
+# Design exports and local tool caches
+*.zip
+Microsoft/
+
+# Test artifacts
+test-results/
+playwright-report/

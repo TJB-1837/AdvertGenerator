@@ -48,7 +48,7 @@ try {
   await server.listen()
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
   browser = await chromium.launch({ channel: 'chrome', headless: true })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 900 } })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(origin + '/__auth-preview')

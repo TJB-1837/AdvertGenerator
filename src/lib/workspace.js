@@ -25,7 +25,8 @@ export function getCurrencyRate(currency = currencySettings.currency) {
 
 export function formatMoney(value) {
   const currency = currencySettings.currency
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(
+  // The browser locale decides separators and symbol position (1 234,50 € in France).
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(
     (Number(value) || 0) * getCurrencyRate(),
   )
 }
@@ -224,7 +225,7 @@ export function allocateAmountByQuantities(total, quantities) {
 }
 
 export function extractVariables(content) {
-  const matches = content.match(/\[[^\[\]]+\]/g) ?? []
+  const matches = content.match(/\[[^[\]]+\]/g) ?? []
   const seen = new Set()
 
   return matches
@@ -251,7 +252,7 @@ export function getInitialVariableValue(variable, initialValues, crossVariables)
 }
 
 export function generateAdvertText(content, values) {
-  return content.replace(/\[([^\[\]]+)\]/g, (_, rawName) => {
+  return content.replace(/\[([^[\]]+)\]/g, (_, rawName) => {
     const name = rawName.trim()
     return values[name]?.trim() || ''
   })

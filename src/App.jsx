@@ -1,591 +1,203 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { toUserMessage } from './lib/errors'
 import {
-  normalizeTemplate,
-  currencyOptions,
-  fallbackCurrencyRates,
-  setCurrencySettings,
   extractVariables,
   variableKey,
   getGeneratorValues,
   getLotGeneratorValues,
 } from './lib/workspace'
+import { useInventory, toDuplicateItemDraft } from './hooks/useInventory'
+import { useTemplates } from './hooks/useTemplates'
+import { usePreferences } from './hooks/usePreferences'
+import { useWorkspaceView } from './hooks/useWorkspaceView'
 import { AccountPanel, AuthPanel } from './components/Account'
 import { FeedbackPanel } from './components/FeedbackPanel'
 import { Footer } from './pages/PublicPages'
 import { TemplateCard } from './components/Templates'
 import { Modal } from './components/Modal'
 import { TemplateForm, CrossVariablesPanel, GeneratorPanel } from './components/TemplateForms'
-import { InventoryForm, LotFormV2 } from './components/InventoryForms'
+import { InventoryForm } from './components/InventoryItemForm'
+import { LotFormV2 } from './components/LotCreateForm'
 import { FullLotEditor, SplitQuantityForm } from './components/InventoryQuantityForms'
 import { ShipmentPage } from './pages/ShipmentPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { InventoryPage } from './pages/InventoryPage'
 
-function App() {
-  const [session, setSession] = useState(null)
-  const [templates, setTemplates] = useState([])
-  const [crossVariables, setCrossVariables] = useState([])
-  const [inventoryItems, setInventoryItems] = useState([])
-  const [inventoryLots, setInventoryLots] = useState([])
-  const [inventoryShipments, setInventoryShipments] = useState([])
-  const [shipmentAllocations, setShipmentAllocations] = useState([])
-  const [activeView, setActiveView] = useState('overview')
-  const [templateQuery, setTemplateQuery] = useState('')
-  const [editorTemplate, setEditorTemplate] = useState(null)
-  const [generatorTemplate, setGeneratorTemplate] = useState(null)
-  const [inventoryEditor, setInventoryEditor] = useState(null)
-  const [lotEditor, setLotEditor] = useState(null)
-  const [splitItem, setSplitItem] = useState(null)
-  const lotCreationDirty = useRef(false)
-  const closeLotEditor = () => {
-    if (lotCreationDirty.current && !window.confirm(
-      'Leave lot editing? Your unsaved changes will be lost.',
-    )) return
-    setLotEditor(null)
-  }
-  const [shipmentEditor, setShipmentEditor] = useState(false)
-  const [showFeedback, setShowFeedback] = useState(false)
-  const [showAccountPage, setShowAccountPage] = useState(false)
-  const [showCrossVariables, setShowCrossVariables] = useState(false)
-  const [dateFormat, setDateFormat] = useState('DD/MM/YYYY')
-  const [currency, setCurrency] = useState('EUR')
-  const [currencyRates, setCurrencyRates] = useState(fallbackCurrencyRates)
-  const [editorDirty, setEditorDirty] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState('')
+const viewHeadings = {
+  overview: {
+    title: 'Seller Performance Overview',
+    subtitle: 'A practical summary of your current stock, sales, and listing workflow.',
+  },
+  templates: {
+    title: 'Structured Listing Templates',
+    subtitle: 'Centralize your marketplace formats, dynamic SEO variables, and reusable copy.',
+  },
+  inventory: {
+    title: 'Inventory Registry',
+    subtitle: 'Track every item from purchase to sale, with your listing workflow close at hand.',
+  },
+}
 
-  setCurrencySettings(currency, currencyRates)
+const confirmDiscard = (dirtyRef, message = 'Leave without saving? Your unsaved changes will be lost.') =>
+  !dirtyRef.current || window.confirm(message)
+
+function useSession() {
+  const [session, setSession] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let mounted = true
-
     supabase.auth.getSession().then(({ data }) => {
-      if (mounted) {
-        setSession(data.session)
-        setIsLoading(false)
-      }
+      if (!mounted) return
+      setSession(data.session)
+      setIsLoading(false)
     })
-
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
       setIsLoading(false)
     })
-
     return () => {
       mounted = false
       listener.subscription.unsubscribe()
     }
   }, [])
 
-  useEffect(() => {
-    if (!session?.user) {
-      setDateFormat('DD/MM/YYYY')
-      setCurrency('EUR')
-      setTemplates([])
-      setCrossVariables([])
-      setInventoryItems([])
-      setInventoryLots([])
-      setInventoryShipments([])
-      setShipmentAllocations([])
-      return
+  return { session, setSession, isLoading }
+}
+
+function App() {
+  const { session, setSession, isLoading } = useSession()
+  // Token refreshes replace the session object; data only reloads when the account changes.
+  const userId = session?.user?.id ?? null
+  const [error, setError] = useState('')
+  const reportError = useCallback((failure) => setError(toUserMessage(failure)), [])
+
+  const preferences = usePreferences(userId)
+  const {
+    templates,
+    crossVariables,
+    saveTemplate,
+    deleteTemplate,
+    duplicateTemplate,
+    saveCrossVariables,
+  } = useTemplates(userId, reportError)
+  const inventory = useInventory(userId, reportError)
+  const [activeView, setActiveView] = useWorkspaceView()
+
+  const [templateQuery, setTemplateQuery] = useState('')
+  const [editorTemplate, setEditorTemplate] = useState(null)
+  const [editorDirty, setEditorDirty] = useState(false)
+  const [generatorTemplate, setGeneratorTemplate] = useState(null)
+  const [inventoryEditor, setInventoryEditor] = useState(null)
+  const [lotEditor, setLotEditor] = useState(null)
+  const [splitItem, setSplitItem] = useState(null)
+  const [shipmentEditor, setShipmentEditor] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
+  const [showAccountPage, setShowAccountPage] = useState(false)
+  const [showCrossVariables, setShowCrossVariables] = useState(false)
+  const lotEditorDirty = useRef(false)
+  const inventoryEditorDirty = useRef(false)
+
+  const closeLotEditor = () => {
+    if (confirmDiscard(lotEditorDirty, 'Leave lot editing? Your unsaved changes will be lost.')) {
+      setLotEditor(null)
     }
+  }
 
-    const savedDateFormat = window.localStorage.getItem(`adrafteo.dateFormat.${session.user.id}`)
-    if (savedDateFormat && ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'].includes(savedDateFormat)) {
-      setDateFormat(savedDateFormat)
-    }
-    const savedCurrency = window.localStorage.getItem(`adrafteo.currency.${session.user.id}`)
-    if (savedCurrency && Object.prototype.hasOwnProperty.call(currencyOptions, savedCurrency)) {
-      setCurrency(savedCurrency)
-    }
-    fetch('https://api.frankfurter.app/latest?from=EUR&to=GBP,USD')
-      .then((response) =>
-        response.ok ? response.json() : Promise.reject(new Error('Currency rates unavailable')),
-      )
-      .then((data) => setCurrencyRates({ ...fallbackCurrencyRates, ...(data.rates ?? {}) }))
-      .catch(() => setCurrencyRates(fallbackCurrencyRates))
+  const closeInventoryEditor = () => {
+    if (confirmDiscard(inventoryEditorDirty)) setInventoryEditor(null)
+  }
 
-    const loadUserTemplates = async () => {
-      setError('')
-      const { data, error: loadError } = await supabase
-        .from('templates')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('updated_at', { ascending: false })
-
-      if (loadError) {
-        setError(loadError.message)
-        return
-      }
-
-      setTemplates(data ?? [])
-    }
-
-    loadUserTemplates()
-
-    const loadCrossVariables = async () => {
-      const { data, error: loadError } = await supabase
-        .from('cross_variables')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('variable_name', { ascending: true })
-
-      if (loadError) {
-        setError(loadError.message)
-        return
-      }
-
-      setCrossVariables(data ?? [])
-    }
-
-    loadCrossVariables()
-
-    const loadInventory = async () => {
-      const { data, error: loadError } = await supabase
-        .from('inventory_items')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('created_at', { ascending: false })
-
-      if (loadError) {
-        setError(loadError.message)
-        return
-      }
-
-      setInventoryItems(data ?? [])
-    }
-
-    loadInventory()
-
-    const loadInventoryLots = async () => {
-      const { data, error: loadError } = await supabase
-        .from('inventory_lots')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('created_at', { ascending: false })
-
-      if (loadError) {
-        setError(loadError.message)
-        return
-      }
-
-      setInventoryLots(data ?? [])
-    }
-
-    loadInventoryLots()
-
-    const loadShipments = async () => {
-      const { data, error: loadError } = await supabase
-        .from('inventory_shipments')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('shipment_date', { ascending: false })
-      if (loadError) {
-        setError(loadError.message)
-        return
-      }
-      setInventoryShipments(data ?? [])
-    }
-
-    const loadShipmentAllocations = async () => {
-      const { data, error: loadError } = await supabase
-        .from('inventory_shipment_allocations')
-        .select('*')
-      if (loadError) {
-        setError(loadError.message)
-        return
-      }
-      setShipmentAllocations(data ?? [])
-    }
-
-    loadShipments()
-    loadShipmentAllocations()
-  }, [session])
+  const openTemplateEditor = (template) => {
+    setGeneratorTemplate(null)
+    setEditorDirty(false)
+    setEditorTemplate(template)
+  }
 
   const handleSaveTemplate = async (draft) => {
-    const normalized = normalizeTemplate(draft)
-
-    if (!session?.user || !normalized.name || !normalized.title || !normalized.content) {
-      return
+    if (await saveTemplate(draft)) {
+      setEditorDirty(false)
+      setEditorTemplate(null)
     }
-
-    const payload = {
-      name: normalized.name,
-      title: normalized.title,
-      content: normalized.content,
-    }
-    const query = normalized.id
-      ? supabase
-          .from('templates')
-          .update(payload)
-          .eq('id', normalized.id)
-          .eq('user_id', session.user.id)
-          .select()
-          .single()
-      : supabase
-          .from('templates')
-          .insert({ ...payload, user_id: session.user.id })
-          .select()
-          .single()
-    const { data, error: saveError } = await query
-
-    if (saveError) {
-      setError(saveError.message)
-      return
-    }
-
-    setTemplates((current) =>
-      normalized.id
-        ? current.map((template) => (template.id === data.id ? data : template))
-        : [data, ...current],
-    )
-
-    setEditorDirty(false)
-    setEditorTemplate(null)
   }
 
   const handleCloseEditor = () => {
     if (
       editorDirty &&
-      !window.confirm(
-        'Are you sure you want to quit this window? Your unsaved changes will be lost.',
-      )
+      !window.confirm('Are you sure you want to quit this window? Your unsaved changes will be lost.')
     ) {
       return
     }
-
     setEditorDirty(false)
     setEditorTemplate(null)
   }
 
-  const handleDeleteTemplate = async (id) => {
-    const { error: deleteError } = await supabase
-      .from('templates')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', session.user.id)
-
-    if (deleteError) {
-      setError(deleteError.message)
-      return
+  const handleDeleteTemplate = (template) => {
+    if (window.confirm(`Delete the template "${template.name}" permanently?`)) {
+      deleteTemplate(template.id)
     }
-
-    setTemplates((current) => current.filter((template) => template.id !== id))
-  }
-
-  const handleDuplicateTemplate = async (template) => {
-    const { id, created_at, updated_at, ...copy } = template
-    const { data, error: duplicateError } = await supabase
-      .from('templates')
-      .insert({ ...copy, name: `${template.name} (copy)`, user_id: session.user.id })
-      .select()
-      .single()
-
-    if (duplicateError) {
-      setError(duplicateError.message)
-      return
-    }
-
-    setTemplates((current) => [data, ...current])
   }
 
   const handleSaveCrossVariables = async (rows) => {
-    const currentIds = crossVariables
-      .filter((variable) => variable.id && !rows.some((row) => row.id === variable.id))
-      .map((variable) => variable.id)
-
-    if (currentIds.length > 0) {
-      const { error: deleteError } = await supabase
-        .from('cross_variables')
-        .delete()
-        .in('id', currentIds)
-        .eq('user_id', session.user.id)
-      if (deleteError) {
-        setError(deleteError.message)
-        return
-      }
-    }
-
-    for (const row of rows) {
-      const query = row.id
-        ? supabase
-            .from('cross_variables')
-            .update({ variable_name: row.variable_name, default_value: row.default_value })
-            .eq('id', row.id)
-            .eq('user_id', session.user.id)
-            .select()
-            .single()
-        : supabase
-            .from('cross_variables')
-            .insert({
-              user_id: session.user.id,
-              variable_name: row.variable_name,
-              default_value: row.default_value,
-            })
-            .select()
-            .single()
-      const { error: saveError } = await query
-
-      if (saveError) {
-        setError(saveError.message)
-        return
-      }
-    }
-
-    const { data, error: loadError } = await supabase
-      .from('cross_variables')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .order('variable_name', { ascending: true })
-
-    if (loadError) {
-      setError(loadError.message)
-      return
-    }
-
-    setCrossVariables(data ?? [])
-    setShowCrossVariables(false)
-  }
-
-  const refreshInventory = async () => {
-    const { data, error: refreshError } = await supabase.rpc('inventory_workspace_snapshot')
-    if (refreshError) {
-      setError(refreshError.message)
-      return false
-    }
-    setInventoryItems(data.items)
-    setInventoryLots(data.lots)
-    setInventoryShipments(data.shipments)
-    setShipmentAllocations(data.allocations)
-    return true
+    if (await saveCrossVariables(rows)) setShowCrossVariables(false)
   }
 
   const handleSaveInventoryItem = async (draft) => {
-    if (!session?.user || !draft.name) {
-      return
-    }
-
-    const { id, ...payload } = draft
-    const query = id
-      ? supabase
-          .from('inventory_items')
-          .update(payload)
-          .eq('id', id)
-          .eq('user_id', session.user.id)
-          .select()
-          .single()
-      : supabase
-          .from('inventory_items')
-          .insert({ ...payload, user_id: session.user.id })
-          .select()
-          .single()
-    const { data, error: saveError } = await query
-
-    if (saveError) {
-      setError(saveError.message)
-      return
-    }
-
-    await refreshInventory()
-    if (id) {
+    const saved = await inventory.saveItem(draft)
+    if (saved && draft.id) {
+      inventoryEditorDirty.current = false
       setInventoryEditor(null)
     }
-
-    return data
+    return saved
   }
 
-  const handleDeleteInventoryItem = async (id) => {
-    if (!window.confirm('Delete this inventory item permanently?')) {
-      return
-    }
-
-    const { error: deleteError } = await supabase
-      .from('inventory_items')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', session.user.id)
-
-    if (deleteError) {
-      setError(deleteError.message)
-      return
-    }
-
-    await refreshInventory()
+  const handleDeleteInventoryItem = (id) => {
+    if (window.confirm('Delete this inventory item permanently?')) inventory.deleteItem(id)
   }
 
-  const handleDuplicateInventoryItem = (item) => {
-    const { id, created_at, updated_at, ...copy } = item
-    setInventoryEditor({ ...copy, name: `${item.name} (copy)` })
-  }
-
-  const handleDuplicateInventoryLot = async (lot, items) => {
-    const { id, created_at, updated_at, user_id, ...lotCopy } = lot
-    const { data: duplicatedLot, error: lotError } = await supabase
-      .from('inventory_lots')
-      .insert({ ...lotCopy, name: `${lot.name} (copy)`, user_id: session.user.id })
-      .select()
-      .single()
-
-    if (lotError) {
-      setError(lotError.message)
-      return
+  const handleSaveInventoryLot = async (draft) => {
+    if (await inventory.createLot(draft)) {
+      lotEditorDirty.current = false
+      setLotEditor(null)
     }
-
-    const duplicatedItems = items.map(
-      ({
-        id: itemId,
-        created_at: itemCreatedAt,
-        updated_at: itemUpdatedAt,
-        user_id: itemUserId,
-        lot_id,
-        ...item
-      }) => ({
-        ...item,
-        lot_id: duplicatedLot.id,
-        user_id: session.user.id,
-      }),
-    )
-    const { data: savedItems, error: itemsError } = await supabase
-      .from('inventory_items')
-      .insert(duplicatedItems)
-      .select()
-
-    if (itemsError) {
-      await supabase
-        .from('inventory_lots')
-        .delete()
-        .eq('id', duplicatedLot.id)
-        .eq('user_id', session.user.id)
-      setError(itemsError.message)
-      return
-    }
-
-    await refreshInventory()
-  }
-
-  const handleSaveInventoryLot = async ({ name, notes, lotFields, items }) => {
-    if (!session?.user || !name || items.some((item) => !item.name)) {
-      return
-    }
-
-    const lotFinalPrice = Number(
-      items.reduce((total, item) => total + Number(item.purchase_price || 0), 0).toFixed(2),
-    )
-    const { data: lot, error: lotError } = await supabase
-      .from('inventory_lots')
-      .insert({
-        name,
-        notes,
-        ...lotFields,
-        purchase_price: lotFinalPrice,
-        final_price: lotFinalPrice,
-        user_id: session.user.id,
-      })
-      .select()
-      .single()
-
-    if (lotError) {
-      setError(lotError.message)
-      return
-    }
-
-    const { data: savedItems, error: itemsError } = await supabase
-      .from('inventory_items')
-      .insert(items.map((item) => ({ ...item, lot_id: lot.id, user_id: session.user.id })))
-      .select()
-
-    if (itemsError) {
-      await supabase.from('inventory_lots').delete().eq('id', lot.id).eq('user_id', session.user.id)
-      setError(itemsError.message)
-      return
-    }
-
-    await refreshInventory()
-    setLotEditor(null)
   }
 
   const handleUpdateInventoryLot = async (draft) => {
-    const { data, error: updateError } = await supabase.rpc('save_inventory_lot_items', { draft })
-    if (updateError) throw updateError
-    setInventoryItems(data.items)
-    setInventoryLots(data.lots)
-    setInventoryShipments(data.shipments)
-    setShipmentAllocations(data.allocations)
+    await inventory.updateLot(draft)
     setLotEditor(null)
   }
 
   const handleSplitQuantity = async (draft) => {
-    const { data, error: splitError } = await supabase.rpc('split_inventory_item', draft)
-    if (splitError) throw splitError
-    setInventoryItems(data.items)
-    setInventoryLots(data.lots)
-    setInventoryShipments(data.shipments)
-    setShipmentAllocations(data.allocations)
+    await inventory.splitItem(draft)
     setSplitItem(null)
   }
 
-  const handleGenerateLot = (lot, items, template) => {
-    setGeneratorTemplate({
-      template,
-      initialValues: getLotGeneratorValues(
-        lot,
-        items,
-        extractVariables(`${template.title ?? ''}\n${template.content}`),
-      ),
-    })
-  }
-
-  const handleDeleteInventoryLot = async (id) => {
-    if (!window.confirm('Delete this lot and all of its items permanently?')) {
-      return
-    }
-
-    const { error: deleteError } = await supabase
-      .from('inventory_lots')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', session.user.id)
-
-    if (deleteError) {
-      setError(deleteError.message)
-      return
-    }
-
-    setInventoryLots((current) => current.filter((lot) => lot.id !== id))
-    setInventoryItems((current) => current.filter((item) => item.lot_id !== id))
-  }
-
-  const applyShipmentChange = async (rpcName, parameters) => {
-    setError('')
-    const { data, error: changeError } = await supabase.rpc(rpcName, parameters)
-    if (changeError) {
-      setError(changeError.message)
-      return false
-    }
-    setInventoryItems(data.items)
-    setInventoryLots(data.lots)
-    setInventoryShipments(data.shipments)
-    setShipmentAllocations(data.allocations)
-    return true
+  const handleDeleteInventoryLot = (id) => {
+    if (window.confirm('Delete this lot and all of its items permanently?')) inventory.deleteLot(id)
   }
 
   const handleSaveShipment = async (draft) => {
-    if (!session?.user || !draft.name || !draft.allocations?.length) return
-    const saved = await applyShipmentChange('save_inventory_shipment', { draft })
+    if (!userId || !draft.name || !draft.allocations?.length) return false
+    setError('')
+    const saved = await inventory.saveShipment(draft)
     if (saved) setShipmentEditor(false)
     return saved
   }
 
-  const handleDeleteShipment = async (shipmentId) => {
-    const shipment = inventoryShipments.find((entry) => entry.id === shipmentId)
-    if (
-      !shipment ||
-      !window.confirm('Delete "' + shipment.name + '" and remove its allocated costs?')
-    )
-      return
-    await applyShipmentChange('delete_inventory_shipment', { shipment_id: shipmentId })
+  const handleDeleteShipment = (shipmentId) => {
+    const shipment = inventory.shipments.find((entry) => entry.id === shipmentId)
+    if (shipment && window.confirm(`Delete "${shipment.name}" and remove its allocated costs?`)) {
+      setError('')
+      inventory.deleteShipment(shipmentId)
+    }
   }
+
+  const openGenerator = (template, initialValues) => {
+    setInventoryEditor(null)
+    setGeneratorTemplate({ template, initialValues })
+  }
+  const templateVariables = (template) => extractVariables(`${template.title ?? ''}\n${template.content}`)
 
   if (isLoading) {
     return (
@@ -600,19 +212,12 @@ function App() {
       <AccountPanel
         session={session}
         fullPage
-        dateFormat={dateFormat}
-        currency={currency}
-        onCurrencyChange={(nextCurrency) => {
-          setCurrency(nextCurrency)
-          window.localStorage.setItem(`adrafteo.currency.${session.user.id}`, nextCurrency)
-        }}
-        onDateFormatChange={(nextFormat) => {
-          setDateFormat(nextFormat)
-          window.localStorage.setItem(`adrafteo.dateFormat.${session.user.id}`, nextFormat)
-        }}
+        dateFormat={preferences.dateFormat}
+        currency={preferences.currency}
+        onCurrencyChange={preferences.changeCurrency}
+        onDateFormatChange={preferences.changeDateFormat}
         onClose={() => setShowAccountPage(false)}
         onDeleted={() => setShowAccountPage(false)}
-        onOpenFaq={() => window.location.assign('/faq')}
       />
     )
   }
@@ -624,9 +229,9 @@ function App() {
   if (shipmentEditor) {
     return (
       <ShipmentPage
-        items={inventoryItems}
-        lots={inventoryLots}
-        allocations={shipmentAllocations}
+        items={inventory.items}
+        lots={inventory.lots}
+        allocations={inventory.allocations}
         error={error}
         onSave={handleSaveShipment}
         onCancel={() => {
@@ -638,27 +243,34 @@ function App() {
   }
 
   const templateCount = templates.length
-  const visibleTemplates = templates.filter((template) => {
-    const query = templateQuery.trim().toLowerCase()
-    return (
-      !query ||
-      `${template.name} ${template.title ?? ''} ${template.content}`.toLowerCase().includes(query)
-    )
-  })
+  const normalizedQuery = templateQuery.trim().toLowerCase()
+  const visibleTemplates = templates.filter(
+    (template) =>
+      !normalizedQuery ||
+      `${template.name} ${template.title ?? ''} ${template.content}`.toLowerCase().includes(normalizedQuery),
+  )
   const crossVariableValues = Object.fromEntries(
     crossVariables.map((variable) => [variableKey(variable.variable_name), variable.default_value]),
+  )
+  const heading = viewHeadings[activeView]
+  const navButton = (view, label) => (
+    <button
+      type="button"
+      className={
+        activeView === view ? 'workspace-nav__link workspace-nav__link--active' : 'workspace-nav__link'
+      }
+      aria-current={activeView === view ? 'page' : undefined}
+      onClick={() => setActiveView(view)}
+    >
+      {label}
+    </button>
   )
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar__brand">
-          <img
-            className="brand-mark"
-            src="/logo-adrafteo-plume-blanche.png"
-            alt=""
-            aria-hidden="true"
-          />
+          <img className="brand-mark" src="/logo-adrafteo-plume-blanche.png" alt="" aria-hidden="true" />
           <span className="topbar__brand-name">
             <strong>Adrafteo</strong>
           </span>
@@ -668,101 +280,47 @@ function App() {
         </span>
         <div className="topbar__identity">
           <p className="eyebrow">Workspace listing architecture</p>
-          <h1>
-            {activeView === 'templates'
-              ? 'Structured Listing Templates'
-              : activeView === 'inventory'
-                ? 'Inventory Registry'
-                : 'Seller Performance Overview'}
-          </h1>
-          <p className="topbar__subtitle">
-            {activeView === 'templates'
-              ? 'Centralize your marketplace formats, dynamic SEO variables, and reusable copy.'
-              : activeView === 'inventory'
-                ? 'Track every item from purchase to sale, with your listing workflow close at hand.'
-                : 'A practical summary of your current stock, sales, and listing workflow.'}
-          </p>
+          <h1>{heading.title}</h1>
+          <p className="topbar__subtitle">{heading.subtitle}</p>
         </div>
         <div className="topbar__actions">
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => setShowCrossVariables(true)}
-          >
+          <button type="button" className="button button--ghost" onClick={() => setShowCrossVariables(true)}>
             Cross variables
           </button>
           <a className="button button--ghost" href="/faq">FAQ</a>
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => setShowFeedback(true)}
-          >
+          <button type="button" className="button button--ghost" onClick={() => setShowFeedback(true)}>
             Give a Feedback!
           </button>
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => supabase.auth.signOut()}
-          >
+          <button type="button" className="button button--ghost" onClick={() => supabase.auth.signOut()}>
             Sign out
           </button>
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => setShowAccountPage(true)}
-          >
+          <button type="button" className="button button--ghost" onClick={() => setShowAccountPage(true)}>
             Account
           </button>
         </div>
       </header>
 
       <main className="content">
-        {error ? <p className="error-message">{error}</p> : null}
+        {error ? (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        ) : null}
         <nav className="workspace-nav" aria-label="Workspace sections">
           <a className="workspace-nav__link" href="/">Home</a>
-          <button
-            type="button"
-            className={
-              activeView === 'overview'
-                ? 'workspace-nav__link workspace-nav__link--active'
-                : 'workspace-nav__link'
-            }
-            onClick={() => setActiveView('overview')}
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            className={
-              activeView === 'templates'
-                ? 'workspace-nav__link workspace-nav__link--active'
-                : 'workspace-nav__link'
-            }
-            onClick={() => setActiveView('templates')}
-          >
-            Templates
-          </button>
-          <button
-            type="button"
-            className={
-              activeView === 'inventory'
-                ? 'workspace-nav__link workspace-nav__link--active'
-                : 'workspace-nav__link'
-            }
-            onClick={() => setActiveView('inventory')}
-          >
-            Inventory
-          </button>
+          {navButton('overview', 'Overview')}
+          {navButton('templates', 'Templates')}
+          {navButton('inventory', 'Inventory')}
           <span className="workspace-nav__spacer" />
           <span className="workspace-nav__user">{session.user.email}</span>
         </nav>
 
         {activeView === 'overview' ? (
           <OverviewPage
-            items={inventoryItems}
-            lots={inventoryLots}
-            shipments={inventoryShipments}
-            allocations={shipmentAllocations}
+            items={inventory.items}
+            lots={inventory.lots}
+            shipments={inventory.shipments}
+            allocations={inventory.allocations}
             templates={templates}
             onOpenTemplates={() => setActiveView('templates')}
             onOpenInventory={() => setActiveView('inventory')}
@@ -798,40 +356,31 @@ function App() {
               <button
                 type="button"
                 className="button button--primary template-create-button"
-                onClick={() => {
-                  setGeneratorTemplate(null)
-                  setEditorDirty(false)
-                  setEditorTemplate({ name: '', title: '', content: '' })
-                }}
+                onClick={() => openTemplateEditor({ name: '', title: '', content: '' })}
               >
                 + Create template
               </button>
             </section>
 
-            {templateCount > 0 ? (
+            {visibleTemplates.length > 0 ? (
               <section className="grid">
                 {visibleTemplates.map((template) => (
                   <TemplateCard
                     key={template.id}
                     template={template}
-                    onEdit={(template) => {
-                      setGeneratorTemplate(null)
-                      setEditorTemplate(template)
-                    }}
-                    onGenerate={(template) => {
+                    onEdit={openTemplateEditor}
+                    onGenerate={(selected) => {
                       setEditorTemplate(null)
-                      setGeneratorTemplate(template)
+                      setGeneratorTemplate(selected)
                     }}
-                    onDuplicate={handleDuplicateTemplate}
+                    onDuplicate={duplicateTemplate}
                     onDelete={handleDeleteTemplate}
                   />
                 ))}
               </section>
             ) : (
               <section className="empty-state">
-                <h2>
-                  {templateCount === 0 ? 'No templates yet' : 'No templates match your search'}
-                </h2>
+                <h2>{templateCount === 0 ? 'No templates yet' : 'No templates match your search'}</h2>
                 <p>
                   {templateCount === 0
                     ? 'Create your first advert template and reuse it for every listing.'
@@ -841,20 +390,12 @@ function App() {
                   <button
                     type="button"
                     className="button button--primary"
-                    onClick={() => {
-                      setGeneratorTemplate(null)
-                      setEditorDirty(false)
-                      setEditorTemplate({ name: '', title: '', content: '' })
-                    }}
+                    onClick={() => openTemplateEditor({ name: '', title: '', content: '' })}
                   >
                     Create your first template
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    className="button button--ghost"
-                    onClick={() => setTemplateQuery('')}
-                  >
+                  <button type="button" className="button button--ghost" onClick={() => setTemplateQuery('')}>
                     Clear search
                   </button>
                 )}
@@ -863,12 +404,12 @@ function App() {
           </>
         ) : (
           <InventoryPage
-            items={inventoryItems}
-            lots={inventoryLots}
+            items={inventory.items}
+            lots={inventory.lots}
             templates={templates}
-            shipments={inventoryShipments}
-            allocations={shipmentAllocations}
-            dateFormat={dateFormat}
+            shipments={inventory.shipments}
+            allocations={inventory.allocations}
+            dateFormat={preferences.dateFormat}
             onCreate={() => setInventoryEditor({})}
             onCreateLot={() => setLotEditor({})}
             onCreateShipment={() => {
@@ -879,21 +420,16 @@ function App() {
             onSplit={setSplitItem}
             onEditLot={setLotEditor}
             onDelete={handleDeleteInventoryItem}
-            onDuplicate={handleDuplicateInventoryItem}
-            onDuplicateLot={handleDuplicateInventoryLot}
+            onDuplicate={(item) => setInventoryEditor(toDuplicateItemDraft(item))}
+            onDuplicateLot={inventory.duplicateLot}
             onDeleteLot={handleDeleteInventoryLot}
             onDeleteShipment={handleDeleteShipment}
-            onGenerate={(item, template) => {
-              setInventoryEditor(null)
-              setGeneratorTemplate({
-                template,
-                initialValues: getGeneratorValues(
-                  item,
-                  extractVariables(`${template.title ?? ''}\n${template.content}`),
-                ),
-              })
-            }}
-            onGenerateLot={handleGenerateLot}
+            onGenerate={(item, template) =>
+              openGenerator(template, getGeneratorValues(item, templateVariables(template)))
+            }
+            onGenerateLot={(lot, items, template) =>
+              openGenerator(template, getLotGeneratorValues(lot, items, templateVariables(template)))
+            }
           />
         )}
       </main>
@@ -935,14 +471,15 @@ function App() {
         <Modal
           title={inventoryEditor.id ? 'Edit inventory item' : 'Add inventory item'}
           subtitle="Track the purchase, listing and sale details for one item."
-          onClose={() => setInventoryEditor(null)}
+          onClose={closeInventoryEditor}
           wide
         >
           <InventoryForm
             initialItem={inventoryEditor}
             templates={templates}
+            dirtyRef={inventoryEditorDirty}
             onSave={handleSaveInventoryItem}
-            onCancel={() => setInventoryEditor(null)}
+            onCancel={closeInventoryEditor}
           />
         </Modal>
       ) : null}
@@ -957,10 +494,10 @@ function App() {
           {lotEditor.id ? (
             <FullLotEditor
               lot={lotEditor}
-              allocations={shipmentAllocations}
+              allocations={inventory.allocations}
               templates={templates}
-              items={inventoryItems.filter((item) => item.lot_id === lotEditor.id)}
-              dirtyRef={lotCreationDirty}
+              items={inventory.items.filter((item) => item.lot_id === lotEditor.id)}
+              dirtyRef={lotEditorDirty}
               onSave={handleUpdateInventoryLot}
               onCancel={closeLotEditor}
             />
@@ -969,15 +506,21 @@ function App() {
               templates={templates}
               onSave={handleSaveInventoryLot}
               onCancel={closeLotEditor}
-              dirtyRef={lotCreationDirty}
+              dirtyRef={lotEditorDirty}
             />
           )}
         </Modal>
       ) : null}
 
-      {splitItem ? <Modal title="Split quantity" subtitle="Separate units to keep, list or sell independently." onClose={() => setSplitItem(null)}>
-        <SplitQuantityForm item={splitItem} onSave={handleSplitQuantity} onCancel={() => setSplitItem(null)} />
-      </Modal> : null}
+      {splitItem ? (
+        <Modal
+          title="Split quantity"
+          subtitle="Separate units to keep, list or sell independently."
+          onClose={() => setSplitItem(null)}
+        >
+          <SplitQuantityForm item={splitItem} onSave={handleSplitQuantity} onCancel={() => setSplitItem(null)} />
+        </Modal>
+      ) : null}
       {showFeedback ? <FeedbackPanel onClose={() => setShowFeedback(false)} /> : null}
       <Footer />
     </div>

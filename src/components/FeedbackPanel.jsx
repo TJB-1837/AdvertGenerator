@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { toUserMessage } from '../lib/errors'
 import { Modal } from './Modal'
 
 export function FeedbackPanel({ onClose }) {
@@ -23,7 +24,7 @@ export function FeedbackPanel({ onClose }) {
     })
 
     if (insertError) {
-      setError(insertError.message)
+      setError(toUserMessage(insertError))
     } else {
       setStatus('Thanks! Your feedback has been recorded.')
       setName('')
