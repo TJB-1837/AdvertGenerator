@@ -17,6 +17,8 @@ try {
     await mkdir(directory, { recursive: true })
     await writeFile(`${directory}/index.html`, template.replace('<!--page-head-->', renderHead(path, page)).replace('<div id="root"></div>', `<div id="root">${render(path)}</div>`))
   }
+  await mkdir('dist/oauth/consent', { recursive: true })
+  await writeFile('dist/oauth/consent/index.html', template.replace('<!--page-head-->', renderHead('/oauth/consent', { title: 'Connect an app | Adrafteo', description: 'Allow an app to access your Adrafteo workspace.', noindex: true })))
   await mkdir('dist/app', { recursive: true })
   await writeFile('dist/app/index.html', template.replace('<!--page-head-->', renderHead('/app', { title: 'Your Workspace | Adrafteo', description: 'Sign in to your personal Adrafteo workspace.', noindex: true })))
   await writeFile('dist/404.html', template.replace('<!--page-head-->', renderHead('/404', { title: 'Page Not Found | Adrafteo', description: 'This page could not be found.', noindex: true })).replace('<div id="root"></div>', `<div id="root">${render('/404')}</div>`))

@@ -4,8 +4,10 @@ import { supabase } from '../lib/supabase'
 import { toUserMessage } from '../lib/errors'
 import { currencyOptions } from '../lib/workspace'
 import { Modal } from './Modal'
+import { ConnectedApps } from './ConnectedApps'
 
-export function AuthPanel({ onAuthenticated, onBack }) {
+// redirectTo: where Google sign-in returns (an allowed redirect URL in Supabase); defaults to the site root.
+export function AuthPanel({ onAuthenticated, onBack, redirectTo, title, subtitle }) {
   const [mode, setMode] = useState('sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,7 +32,7 @@ export function AuthPanel({ onAuthenticated, onBack }) {
       const { error: signInError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href,
+          redirectTo: redirectTo || new URL(import.meta.env.BASE_URL, window.location.origin).href,
         },
       })
       if (signInError) throw signInError
@@ -72,9 +74,9 @@ export function AuthPanel({ onAuthenticated, onBack }) {
     <main className="auth-shell">
       <section className="auth-panel">
         <p className="eyebrow">Adrafteo</p>
-        <h1>{mode === 'sign-in' ? 'Welcome back.' : 'Create your workspace.'}</h1>
+        <h1>{title || (mode === 'sign-in' ? 'Welcome back.' : 'Create your workspace.')}</h1>
         <p className="topbar__subtitle">
-          Save your templates and inventory in your personal workspace.
+          {subtitle || 'Save your templates and inventory in your personal workspace.'}
         </p>
         <button
           type="button"
@@ -289,6 +291,8 @@ export function AccountPanel({
           </label>
         </div>
       </section>
+
+      <ConnectedApps dateFormat={dateFormat} />
 
       <section className="account-section account-section--danger">
         <div>

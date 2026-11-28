@@ -85,6 +85,25 @@ Setup reference: [Supabase Google sign-in documentation](https://supabase.com/do
 - Account password change and permanent account deletion
 - Feedback form stored in Supabase
 
+## Claude connector (MCP)
+
+Adrafteo is also a remote [MCP](https://modelcontextprotocol.io) server, so sellers can use their templates and inventory from Claude (or any MCP client). The connector URL is `https://adrafteo.com/mcp`.
+
+**Tools.** Read-only: `get_inventory_overview`, `search_inventory`, `get_inventory_item`, `list_lots`, `list_import_shipments`, `list_templates`, `get_template`, `generate_listing`. Writes: `create_template`, `update_template` and `update_inventory_item` (status, platforms, target and sale prices, sale date, selling fees, condition, notes). There is no delete tool, and costs can only be changed in the app. All amounts are in EUR.
+
+**How it works.** Supabase Auth is the OAuth 2.1 authorization server. Claude discovers it from `/.well-known/oauth-protected-resource/mcp`, registers itself, and sends the seller to `/oauth/consent`, where they sign in and allow or deny access. The access token Claude receives is a normal Supabase user token: `api/mcp.js` checks it and runs every query with it, so the existing Row Level Security policies apply. No secret key is used. Sellers can disconnect apps under **Account → Connected apps**.
+
+Code: `mcp/server.js` (tools), `mcp/http.js` (OAuth discovery, token check, Streamable HTTP transport), `api/mcp.js` (Vercel Function), `src/pages/OAuthConsentPage.jsx` (consent screen).
+
+### Setup (once)
+
+1. Supabase → **Authentication → OAuth Server**: enable the OAuth server, set the authorization path to `/oauth/consent`, and enable **dynamic client registration** (Claude registers itself as a client).
+2. Supabase → **Authentication → URL Configuration**: add `https://adrafteo.com/oauth/consent**` to the redirect URLs, so Google sign-in can return to the consent page.
+3. Deploy. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read by the function too. Optionally set `ADRAFTEO_PUBLIC_URL=https://adrafteo.com` if the site is served from several domains.
+4. In Claude: **Settings → Connectors → Add custom connector**, URL `https://adrafteo.com/mcp`, then **Connect**.
+
+To try it locally, run any MCP client (for example `npx @modelcontextprotocol/inspector`) against a preview deployment's `/mcp` URL.
+
 ## Checks
 
 ```powershell

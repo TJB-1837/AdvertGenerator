@@ -5176,3 +5176,77 @@ select {
   outline: 3px solid #b0413e;
   outline-offset: 4px;
 }
+
+/* OAuth consent page and connected apps (Adrafteo connector for Claude). */
+.oauth-consent {
+  max-width: 640px;
+}
+
+.oauth-consent h1 {
+  color: #333745;
+}
+
+.oauth-consent__lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.oauth-consent__lists > div {
+  padding: 16px;
+  border: 1px solid #e4dce0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.oauth-consent__lists h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  color: #333745;
+}
+
+.oauth-consent__lists ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #5d6270;
+  font-size: 0.92rem;
+}
+
+.oauth-consent__lists > div:last-child li::marker {
+  color: #b0413e;
+}
+
+.oauth-consent__note {
+  color: #747887;
+  font-size: 0.9rem;
+}
+
+.connected-apps {
+  display: grid;
+  gap: 10px;
+}
+
+.connected-apps p {
+  margin: 0;
+  color: #747887;
+}
+
+.connected-apps__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e4dce0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.connected-apps__row div {
+  display: grid;
+}
+
+.connected-apps__row small {
+  color: #747887;
+}
