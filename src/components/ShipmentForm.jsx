@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { MoneyInput } from './MoneyInput'
+import { StatusBadge, useConfirm } from './ui'
 import {
   currencySettings,
   formatMoney,
@@ -71,6 +72,7 @@ export function ShipmentForm({ items, lots, allocations, onSave, onCancel, error
   const [acknowledgePreviousCosts, setAcknowledgePreviousCosts] = useState(false)
   const [localError, setLocalError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const confirm = useConfirm()
   const picked = (item) => selected[item.id] !== undefined && selected[item.id] !== 0
   const selectedRows = items.filter((item) => Number(selected[item.id]) > 0)
   const selectedUnits = selectedRows.reduce((total, item) => total + Number(selected[item.id]), 0)
@@ -88,6 +90,9 @@ export function ShipmentForm({ items, lots, allocations, onSave, onCancel, error
   const previouslyAssignedCount = selectedRows.filter((item) =>
     alreadyAllocated.has(item.id),
   ).length
+  const arrivingUnits = selectedRows
+    .filter((item) => item.status === 'in_transit')
+    .reduce((total, item) => total + getItemQuantity(item), 0)
   const currentCost = selectedRows.reduce(
     (total, item) => total + Number(item.final_price ?? item.purchase_price ?? 0),
     0,
@@ -118,9 +123,18 @@ export function ShipmentForm({ items, lots, allocations, onSave, onCancel, error
     setSelected((current) => ({ ...current, [item.id]: quantity }))
     setLocalError('')
   }
-  const cancel = () => {
+  const cancel = async () => {
     if (isSubmitting) return
-    if (!dirty || window.confirm('Leave this import shipment? Your unsaved changes will be lost.'))
+    if (
+      !dirty ||
+      (await confirm({
+        title: 'Leave this import shipment?',
+        message: 'The shipment has not been saved. Your selection and costs will be lost.',
+        confirmLabel: 'Leave without saving',
+        cancelLabel: 'Keep editing',
+        tone: 'danger',
+      }))
+    )
       onCancel()
   }
   const toggleGroup = (groupItems) => {
@@ -379,7 +393,7 @@ export function ShipmentForm({ items, lots, allocations, onSave, onCancel, error
                 <input
                   value={form.name}
                   onChange={(event) => updateField('name', event.target.value)}
-                  placeholder="October import · MYUS"
+                  placeholder="October import"
                   required
                   maxLength={200}
                 />
@@ -623,6 +637,12 @@ export function ShipmentForm({ items, lots, allocations, onSave, onCancel, error
                 <dd>{formatMoney(currentCost + allocatedTotal)}</dd>
               </div>
             </dl>
+            {arrivingUnits > 0 ? (
+              <p className="import-shipment__arrival" role="status">
+                {arrivingUnits} {arrivingUnits === 1 ? 'unit is' : 'units are'} in transit and will move to{' '}
+                <strong>In stock</strong> when you save.
+              </p>
+            ) : null}
             {previouslyAssignedCount > 0 ? (
               <div className="import-shipment__notice">
                 <p>
@@ -690,7 +710,9 @@ function ShipmentItemRow({
       <div className="import-shipment__item-identity">
         <SelectionCheckbox checked={checked} label={`Select ${item.name}`} onChange={onToggle} />
         <div>
-          <strong>{item.name}</strong>
+          <strong>
+            {item.name} <StatusBadge status={item.status} />
+          </strong>
           <small>
             {getItemQuantity(item)} {getItemQuantity(item) === 1 ? 'unit' : 'units'} available ·{' '}
             {formatMoney(getItemUnitValue(item))} goods / unit

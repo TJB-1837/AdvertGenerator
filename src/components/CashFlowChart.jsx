@@ -37,7 +37,7 @@ export function CashFlowChart({ items, lots, shipments, allocations }) {
 
   return <section className="overview-section cash-flow-section" aria-labelledby="cash-flow-title">
     <div className="cash-flow-heading">
-      <h3 id="cash-flow-title">Cash flow</h3>
+      <h2 id="cash-flow-title">Cash flow</h2>
       <div className="cash-flow-legend"><span><i className="cash-flow-in" />Money in</span><span><i className="cash-flow-out" />Money out</span></div>
       <label className="cash-flow-interval">Group by
         <select aria-label="Cash flow interval" value={interval} onChange={(event) => {
@@ -50,7 +50,7 @@ export function CashFlowChart({ items, lots, shipments, allocations }) {
     <div className="cash-flow-summary">
       <span>Money in <strong>{formatMoney(incoming)}</strong></span>
       <span>Money out <strong>{formatMoney(outgoing)}</strong></span>
-      <span>Net cash flow <strong className={incoming >= outgoing ? 'value-positive' : 'value-negative'}>{formatMoney(incoming - outgoing)}</strong></span>
+      <span>Net cash flow <strong className={incoming >= outgoing ? 'positive' : 'negative'}>{formatMoney(incoming - outgoing)}</strong></span>
     </div>
     <div className="cash-flow-navigation">
       <button type="button" className="button button--ghost" aria-label="Previous cash flow periods" disabled={periodStart(earliest, interval) >= start} onClick={() => navigate(-1)}>←</button>
@@ -74,7 +74,7 @@ export function CashFlowChart({ items, lots, shipments, allocations }) {
               onMouseEnter={() => setSelected(bucket.date)} onFocus={() => setSelected(bucket.date)}
               onClick={() => setSelected(bucket.date)} className="cash-flow-period">
               <title>{description}</title>
-              <rect x={x - step / 2 + 2} y={top} width={step - 4} height={height} fill={selected === bucket.date ? '#f2f4f0' : 'transparent'} />
+              <rect x={x - step / 2 + 2} y={top} width={step - 4} height={height} style={{ fill: selected === bucket.date ? 'var(--sunken)' : 'transparent' }} />
               <rect x={x - 18} y={top + height - bucket.incoming / ceiling * height} width="14" height={bucket.incoming / ceiling * height} rx="4" className="cash-flow-in" />
               <rect x={x + 3} y={top + height - bucket.outgoing / ceiling * height} width="14" height={bucket.outgoing / ceiling * height} rx="4" className="cash-flow-out" />
               <text x={x} y={top + height + 25} textAnchor="middle">{label(bucket.date, interval)}</text>

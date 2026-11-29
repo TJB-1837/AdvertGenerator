@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { toUserMessage } from '../lib/errors'
 import { AuthPanel } from '../components/Account'
+import '../styles/workspace.css'
 
 // What a connected assistant can and cannot do, matching the tools in mcp/server.js.
 const permissions = [
@@ -70,6 +71,7 @@ export function OAuthConsentPage() {
 
   if (session === null && authorizationId) {
     return (
+      <div className="ws">
       <AuthPanel
         title="Sign in to connect."
         subtitle="An app is asking to access your Adrafteo workspace. Sign in first; you will choose whether to allow it next."
@@ -77,11 +79,13 @@ export function OAuthConsentPage() {
         onAuthenticated={setSession}
         onBack={() => window.location.assign('/')}
       />
+      </div>
     )
   }
 
   const clientName = details?.client?.name || 'An application'
   return (
+    <div className="ws">
     <main className="auth-shell">
       <section className="auth-panel oauth-consent">
         <p className="eyebrow">Adrafteo connector</p>
@@ -143,5 +147,6 @@ export function OAuthConsentPage() {
         )}
       </section>
     </main>
+    </div>
   )
 }

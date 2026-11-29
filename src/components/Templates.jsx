@@ -1,55 +1,51 @@
 import { formatDate, extractVariables } from '../lib/workspace'
+import { ActionMenu } from './ui'
+import { Icon } from './Icon'
+import { HighlightedText } from './TemplateForms'
 
-export function TemplateCard({ template, onEdit, onGenerate, onDuplicate, onDelete }) {
+export function TemplateCard({ template, usage = 0, dateFormat, onEdit, onGenerate, onDuplicate, onDelete }) {
   const variables = extractVariables(`${template.title ?? ''}\n${template.content}`)
 
   return (
     <article className="template-card">
-      <div className="template-card__header">
+      <div className="template-card__head">
         <div>
           <h3>{template.name}</h3>
           <p>
-            {variables.length} variable{variables.length === 1 ? '' : 's'} detected · Updated{' '}
-            {formatDate(template.updated_at || template.created_at)}
+            {variables.length} variable{variables.length === 1 ? '' : 's'}
+            {usage ? ` · used by ${usage} item${usage === 1 ? '' : 's'}` : ''} · updated{' '}
+            {formatDate(template.updated_at || template.created_at, dateFormat)}
           </p>
         </div>
-        <div className="template-card__quick-actions">
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => onDelete(template)}
-            aria-label={`Delete ${template.name}`}
-          >
-            ×
-          </button>
-        </div>
+        <ActionMenu
+          label={`More actions for ${template.name}`}
+          items={[
+            { label: 'Edit', icon: 'edit', onClick: () => onEdit(template) },
+            { label: 'Duplicate', icon: 'duplicate', onClick: () => onDuplicate(template) },
+            'separator',
+            { label: 'Delete', icon: 'trash', tone: 'danger', onClick: () => onDelete(template) },
+          ]}
+        />
       </div>
 
-      <pre className="template-card__preview">
-        {template.title ? `${template.title}\n\n` : ''}
-        {template.content}
-      </pre>
+      <div className="template-card__preview">
+        {template.title ? (
+          <strong>
+            <HighlightedText text={template.title} />
+          </strong>
+        ) : null}
+        <HighlightedText text={template.content} />
+      </div>
 
-      <div className="template-card__footer">
-        <div className="template-card__actions">
-          <button type="button" className="button button--ghost" onClick={() => onEdit(template)}>
-            Edit template
-          </button>
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => onDuplicate(template)}
-          >
-            Duplicate
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => onGenerate(template)}
-          >
-            Generate
-          </button>
-        </div>
+      <div className="template-card__foot">
+        <button type="button" className="button button--ghost button--small" onClick={() => onEdit(template)}>
+          <Icon name="edit" size={14} />
+          Edit
+        </button>
+        <button type="button" className="button button--primary button--small" onClick={() => onGenerate(template)}>
+          <Icon name="sparkle" size={14} />
+          Generate
+        </button>
       </div>
     </article>
   )

@@ -2,15 +2,14 @@
   width: min(1500px, calc(100% - 48px));
   margin: 0 auto;
   padding: 0 0 48px;
-  color: #333745;
+  color: var(--text);
 }
 
 .import-shipment {
-  --import-ink: #333745;
-  --import-muted: #747887;
-  --import-border: #e4dce0;
-  --import-accent: #b0413e;
-  color-scheme: light;
+  --import-ink: var(--text);
+  --import-muted: var(--text-2);
+  --import-border: var(--border);
+  --import-accent: var(--accent);
 }
 
 .import-shipment__header {
@@ -40,8 +39,8 @@
 .import-shipment__badge {
   padding: 5px 8px;
   border-radius: 5px;
-  color: #654b49;
-  background: #f1e5e6;
+  color: var(--text-2);
+  background: var(--border);
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -71,7 +70,7 @@
   align-items: center;
   gap: 12px;
   margin-top: 18px;
-  color: #5e625f;
+  color: var(--text-2);
   font-size: 0.75rem;
 }
 
@@ -92,8 +91,8 @@
   border: 1px solid var(--import-border);
   border-radius: 12px;
   color: var(--import-ink);
-  background: #fff;
-  box-shadow: 0 3px 12px rgba(51, 55, 69, 0.035);
+  background: var(--surface);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
 }
 
 .import-shipment__inventory {
@@ -122,15 +121,15 @@
 }
 
 .import-shipment__section-heading > strong {
-  color: #496d35;
+  color: var(--success);
   font-size: 0.95rem;
   white-space: nowrap;
 }
 
 .import-shipment__count {
   flex-shrink: 0;
-  color: #496d35;
-  background: #edf4e9;
+  color: var(--success);
+  background: var(--success-soft);
 }
 
 .import-shipment__help,
@@ -179,24 +178,24 @@
   min-height: 40px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #ddd5d9;
+  border: 1px solid var(--border-strong);
   border-radius: 7px;
   color: var(--import-ink);
-  background: #fff;
+  background: var(--surface);
   font: inherit;
   font-size: 0.82rem;
 }
 
 .import-shipment input::placeholder,
 .import-shipment textarea::placeholder {
-  color: #8b8e98;
+  color: var(--text-3);
 }
 
 .import-shipment input:focus,
 .import-shipment select:focus,
 .import-shipment textarea:focus {
   border-color: var(--import-accent);
-  outline: 2px solid rgba(176, 65, 62, 0.2);
+  outline: 2px solid var(--accent-soft);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -239,7 +238,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: #faf7f8;
+  background: var(--surface-2);
 }
 
 .import-shipment__group-heading > button {
@@ -289,12 +288,12 @@
 }
 
 .import-shipment__item {
-  border-top: 1px solid #eee8eb;
-  background: #fff;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .import-shipment__item--selected {
-  background: #fffaf9;
+  background: var(--surface-2);
   box-shadow: inset 3px 0 var(--import-accent);
 }
 
@@ -326,8 +325,8 @@
 .import-shipment__badge--assigned {
   display: inline-block;
   margin-top: 7px;
-  color: #82551c;
-  background: #fff0d4;
+  color: var(--warning);
+  background: var(--warning-soft);
   font-size: 0.62rem;
 }
 
@@ -365,7 +364,7 @@
 }
 
 .import-shipment__amount--final > strong {
-  color: #496d35;
+  color: var(--success);
   font-weight: 700;
 }
 
@@ -407,20 +406,20 @@
   display: grid;
   gap: 6px;
   padding: 14px;
-  border-left: 3px solid #6a994e;
+  border-left: 3px solid var(--success);
   border-radius: 5px;
-  background: #f4f8f1;
+  background: var(--success-soft);
 }
 
 .import-shipment__vat-base > span,
 .import-shipment__vat-base > small {
-  color: #5c6c52;
+  color: var(--success);
   font-size: 0.73rem;
   line-height: 1.6;
 }
 
 .import-shipment__vat-base > strong {
-  color: #3e5e2e;
+  color: var(--success);
   font-size: 1.1rem;
 }
 
@@ -438,18 +437,18 @@
 
 .import-shipment__balance {
   margin: 12px 0 0;
-  color: #496d35;
+  color: var(--success);
   font-size: 0.78rem;
 }
 
 .import-shipment__balance--pending {
-  color: #b0413e;
+  color: var(--accent);
 }
 
 .import-shipment__summary {
   position: sticky;
   top: 20px;
-  border-top: 3px solid #6a994e;
+  border-top: 3px solid var(--success);
 }
 
 .import-shipment__totals {
@@ -487,8 +486,8 @@
   margin-top: 14px;
   padding: 12px;
   border-radius: 6px;
-  color: #82551c;
-  background: #fff5df;
+  color: var(--warning);
+  background: var(--warning-soft);
   font-size: 0.73rem;
   line-height: 1.6;
 }
@@ -500,8 +499,8 @@
 .import-shipment__error {
   padding: 12px;
   border-radius: 6px;
-  color: #962f2c;
-  background: #fceceb;
+  color: var(--accent-hover);
+  background: var(--accent-soft);
   font-size: 0.78rem;
   line-height: 1.6;
 }

@@ -3,8 +3,11 @@ import { getOAuthReturnError, clearOAuthReturnError } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { toUserMessage } from '../lib/errors'
 import { currencyOptions } from '../lib/workspace'
+import { themes } from '../lib/theme'
+import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { ConnectedApps } from './ConnectedApps'
+import { useConfirm } from './ui'
 
 // redirectTo: where Google sign-in returns (an allowed redirect URL in Supabase); defaults to the site root.
 export function AuthPanel({ onAuthenticated, onBack, redirectTo, title, subtitle }) {
@@ -73,7 +76,7 @@ export function AuthPanel({ onAuthenticated, onBack, redirectTo, title, subtitle
   return (
     <main className="auth-shell">
       <section className="auth-panel">
-        <p className="eyebrow">Adrafteo</p>
+        <img className="auth-logo" src="/logo-adrafteo-plume-blanche.png" alt="Adrafteo" width="44" height="44" />
         <h1>{title || (mode === 'sign-in' ? 'Welcome back.' : 'Create your workspace.')}</h1>
         <p className="topbar__subtitle">
           {subtitle || 'Save your templates and inventory in your personal workspace.'}
@@ -138,17 +141,15 @@ export function AuthPanel({ onAuthenticated, onBack, redirectTo, title, subtitle
             {isSubmitting ? 'Please wait...' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
           </button>
         </form>
-        <button
-          type="button"
-          className="button button--ghost"
-          disabled={busy}
-          onClick={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
-        >
-          {mode === 'sign-in' ? 'Create an account' : 'I already have an account'}
-        </button>
+        <p className="auth-switch">
+          {mode === 'sign-in' ? 'New to Adrafteo? ' : 'Already have an account? '}
+          <button type="button" disabled={busy} onClick={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}>
+            {mode === 'sign-in' ? 'Create an account' : 'Sign in'}
+          </button>
+        </p>
         {onBack ? (
           <button type="button" className="button button--text" onClick={onBack} disabled={busy}>
-            Back to overview
+            ← Back to the website
           </button>
         ) : null}
       </section>
@@ -164,12 +165,15 @@ export function AccountPanel({
   onDateFormatChange,
   currency,
   onCurrencyChange,
+  theme,
+  onThemeChange,
   fullPage = false,
 }) {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const confirm = useConfirm()
 
   const handlePasswordChange = async (event) => {
     event.preventDefault()
@@ -191,21 +195,13 @@ export function AccountPanel({
   }
 
   const handleDeleteAccount = async () => {
-    const confirmed = window.confirm(
-      'Delete your Adrafteo account permanently? All your templates and inventory items will be deleted and cannot be recovered.',
-    )
-
-    if (!confirmed) {
-      return
-    }
-
-    const secondConfirmation = window.confirm(
-      `Final confirmation: permanently delete the account for ${session.user.email}?`,
-    )
-
-    if (!secondConfirmation) {
-      return
-    }
+    const confirmed = await confirm({
+      title: 'Delete your account permanently?',
+      message: `The account ${session.user.email}, all templates, items, lots and shipments will be deleted. This cannot be undone.`,
+      confirmLabel: 'Delete my account',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     setError('')
     setIsSaving(true)
@@ -223,12 +219,39 @@ export function AccountPanel({
 
   const accountContent = (
     <div className="account-panel">
-      <div className="account-page__intro">
-        <p className="eyebrow">Your account</p>
-        <h2>Account settings</h2>
-        <p>Manage your sign-in details and the data connected to your Adrafteo workspace.</p>
-        <span>{session.user.email}</span>
+      <div className="ws-page-head">
+        <div>
+          <h1>Account &amp; preferences</h1>
+          <p>Signed in as {session.user.email}</p>
+        </div>
       </div>
+      {onThemeChange ? (
+        <section className="account-section">
+          <div>
+            <h3>Appearance</h3>
+            <p>Pick the colour palette of your workspace. It is saved on this device.</p>
+          </div>
+          <div className="theme-picker" role="group" aria-label="Colour palette">
+            {themes.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="theme-option"
+                aria-pressed={theme === option.id}
+                onClick={() => onThemeChange(option.id)}
+              >
+                <span className="theme-option__swatches" aria-hidden="true">
+                  {option.swatches.map((color) => (
+                    <i key={color} style={{ background: color }} />
+                  ))}
+                </span>
+                <strong>{option.label}</strong>
+                <small>{option.description}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="account-section">
         <div>
           <h3>Change password</h3>
@@ -319,23 +342,23 @@ export function AccountPanel({
 
   if (fullPage) {
     return (
-      <main className="account-page">
-        <header className="account-page__header">
-          <div className="topbar__brand">
-            <img
-              className="brand-mark"
-              src="/logo-adrafteo-plume-blanche.png"
-              alt=""
-              aria-hidden="true"
-            />
-            <strong>Adrafteo</strong>
+      <div className="account-page">
+        <header className="ws-header">
+          <div className="ws-header__inner">
+            <span className="ws-brand">
+              <img src="/logo-adrafteo-plume-blanche.png" alt="" aria-hidden="true" />
+              Adrafteo
+            </span>
+            <div className="ws-header__end">
+              <button type="button" className="button button--ghost" onClick={onClose}>
+                <Icon name="chevron" style={{ transform: 'rotate(180deg)' }} />
+                Back to workspace
+              </button>
+            </div>
           </div>
-          <button type="button" className="button button--ghost" onClick={onClose}>
-            Back to workspace
-          </button>
         </header>
-        {accountContent}
-      </main>
+        <main className="ws-main">{accountContent}</main>
+      </div>
     )
   }
 

@@ -370,7 +370,7 @@ export function LotFormV2({ templates, onSave, onCancel, dirtyRef }) {
             />
           </label>
           <label>
-            <span>Shipping cost (seller to MYUS)</span>
+            <span>Shipping cost</span>
             <MoneyInput
               value={lotFields.seller_to_forwarder_cost}
               onValueChange={(value) =>

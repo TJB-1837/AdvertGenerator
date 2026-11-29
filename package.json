@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test tests/*.test.js",
-    "test:sql": "node tests/inventory-sql.mjs && node tests/quantity-lots-sql.mjs && node tests/inventory-integrity-sql.mjs",
+    "test:sql": "node tests/inventory-sql.mjs && node tests/quantity-lots-sql.mjs && node tests/inventory-integrity-sql.mjs && node tests/shipment-arrival-sql.mjs",
     "test:built": "node tests/seo-built.mjs",
     "test:browser": "node tests/auth-browser.mjs && node tests/import-shipment-browser.mjs && node tests/overview-charts-browser.mjs && node tests/quantity-lots-browser.mjs && node tests/modal-browser.mjs && node tests/workspace-browser.mjs && node tests/oauth-consent-browser.mjs && node tests/seo-browser.mjs",
     "check": "npm run lint && npm test && npm run test:sql && npm run build && npm run test:built"

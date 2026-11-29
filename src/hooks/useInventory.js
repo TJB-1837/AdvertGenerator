@@ -49,13 +49,13 @@ export function useInventory(userId, reportError) {
     const { data, error } = await supabase.rpc(name, parameters)
     if (error) throw error
     applySnapshot(data)
+    return data ?? true
   }
 
   // Same as runRpc, for actions whose failure is shown in the page banner.
   const runReportedRpc = async (name, parameters) => {
     try {
-      await runRpc(name, parameters)
-      return true
+      return await runRpc(name, parameters)
     } catch (error) {
       reportError(error)
       return false

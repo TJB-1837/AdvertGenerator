@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef } from 'react'
+import { Icon } from './Icon'
 
 // Only the most recently opened dialog reacts to Escape and Tab.
 const openDialogs = []
 const focusableSelector =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function Modal({ title, subtitle, onClose, children, wide = false }) {
+export function Modal({ title, subtitle, onClose, children, wide = false, size = wide ? 'wide' : 'default' }) {
   const dialogRef = useRef(null)
   const pressedBackdrop = useRef(false)
   const onCloseRef = useRef(onClose)
@@ -72,7 +73,7 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
     >
       <div
         ref={dialogRef}
-        className={`modal ${wide ? 'modal--wide' : ''}`}
+        className={`modal modal--${size}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -81,10 +82,10 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
         <div className="modal__header">
           <div>
             <h2 id={titleId}>{title}</h2>
-            <p>{subtitle}</p>
+            {subtitle ? <p>{subtitle}</p> : null}
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog">
-            ×
+            <Icon name="x" size={18} />
           </button>
         </div>
         {children}

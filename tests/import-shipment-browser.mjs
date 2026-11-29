@@ -12,9 +12,10 @@ const outputPath = path.join(os.tmpdir(), 'adrafteo-browser-validation')
 fs.mkdirSync(outputPath, { recursive: true })
 const root = fileURLToPath(new URL('../', import.meta.url))
 const { createServer } = await import('vite')
-const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {ShipmentPage} from '/src/pages/ShipmentPage.jsx';import '/src/styles.css';
+const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {ShipmentPage} from '/src/pages/ShipmentPage.jsx';import {ConfirmProvider} from '/src/components/ui.jsx';import '/src/styles/workspace.css';
 const items=[{id:'a',lot_id:'bags',name:'Blind bag A',quantity:2,status:'in_transit',base_purchase_price:100,seller_to_forwarder_cost:30,lot_shipping_cost:10,inbound_cost:20,purchase_price:160,final_price:160},{id:'b',lot_id:'bags',name:'Blind bag B',quantity:1,status:'kept',base_purchase_price:50,purchase_price:55,final_price:55},...Array.from({length:10},(_,i)=>({id:'c'+i,lot_id:'collectibles',name:'Collector figure '+(i+1),quantity:1,status:'in_transit',base_purchase_price:15,purchase_price:18,final_price:18})),{id:'solo',name:'Vintage jacket',quantity:1,status:'in_stock',base_purchase_price:25,purchase_price:25,final_price:25}];
-createRoot(document.getElementById('root')).render(React.createElement(ShipmentPage,{items,lots:[{id:'bags',name:'Blind bags'},{id:'collectibles',name:'Collectibles'}],allocations:[{item_id:'a',shipment_id:'previous'}],onSave:async draft=>{window.__saved=draft;return !window.__failSave},onCancel:()=>{window.__cancelled=true}}));`
+const page=(props)=>React.createElement('div',{className:'ws'},React.createElement(ConfirmProvider,null,React.createElement(ShipmentPage,props)));
+createRoot(document.getElementById('root')).render(page({items,lots:[{id:'bags',name:'Blind bags'},{id:'collectibles',name:'Collectibles'}],allocations:[{item_id:'a',shipment_id:'previous'}],onSave:async draft=>{window.__saved=draft;return !window.__failSave},onCancel:()=>{window.__cancelled=true}}));`
 const virtualId = '\0virtual:import-preview.jsx'
 const server = await createServer({
   root,
@@ -134,7 +135,15 @@ try {
   const backgrounds = await page
     .locator('.import-shipment input:not([type=checkbox]), .import-shipment select')
     .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor))
-  assert.ok(backgrounds.every((color) => color === 'rgb(255, 255, 255)'))
+  const inputBackground = await page.evaluate(() => {
+    const probe = document.createElement('div')
+    probe.style.background = 'var(--input-bg)'
+    document.querySelector('.ws').append(probe)
+    const color = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return color
+  })
+  assert.ok(backgrounds.every((color) => color === inputBackground), 'fields use the theme input colour')
   await page.screenshot({ path: path.join(outputPath, 'import-desktop.png'), fullPage: true })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   await page.setViewportSize({ width: 390, height: 844 })
@@ -144,12 +153,13 @@ try {
   console.log(
     'PASS: search, selected-only filter, light fields, desktop/mobile layouts without horizontal overflow or runtime errors',
   )
-  const dialog = page.waitForEvent('dialog')
-  const click = page.getByRole('button', { name: '← Back to inventory', exact: true }).click()
-  const prompt = await dialog
-  await prompt.dismiss()
-  await click
+  await page.getByRole('button', { name: '← Back to inventory', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Leave this import shipment?' }).waitFor()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
   assert.equal(await page.evaluate(() => Boolean(window.__cancelled)), false)
+  await page.getByRole('button', { name: '← Back to inventory', exact: true }).click()
+  await page.getByRole('button', { name: 'Leave without saving' }).click()
+  assert.equal(await page.evaluate(() => Boolean(window.__cancelled)), true)
   console.log('PASS: leaving a populated shipment protects unsaved input')
 } catch (e) {
   console.error(e)

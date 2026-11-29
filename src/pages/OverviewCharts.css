@@ -1,77 +1,349 @@
-.app-shell .overview-page {
-  grid-template-columns: minmax(0, 1fr);
+/* Overview charts, drawn with the workspace theme tokens. */
+
+.ws .overview-page {
   min-width: 0;
 }
 
-.app-shell .overview-page > * { min-width: 0; }
+/* Money spent vs recovered */
+.ws .comparison-chart {
+  display: grid;
+  gap: 26px;
+}
 
-.app-shell .comparison-chart__spent {
+.ws .comparison-chart__row {
+  display: grid;
+  gap: 10px;
+}
+
+.ws .comparison-chart__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.ws .comparison-chart__label strong {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws .comparison-chart__spent {
   position: relative;
-  padding-bottom: 28px;
+  padding-bottom: 26px;
 }
 
-.app-shell .comparison-chart__arrival-tick {
+.ws .comparison-chart__track {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sunken);
+}
+
+.ws .comparison-chart__segment {
+  display: block;
+  height: 100%;
+}
+
+.ws .comparison-chart__segment--recovered {
+  background: var(--chart-in);
+}
+
+.ws .comparison-chart__segment--potential {
+  background: color-mix(in srgb, var(--chart-in) 35%, var(--sunken));
+}
+
+.ws .comparison-chart__arrival-tick {
   position: absolute;
-  top: -5px;
-  height: 32px;
+  top: -4px;
   width: 2px;
-  background: #333745;
+  height: 22px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--surface);
   transform: translateX(-1px);
-  box-shadow: 0 0 0 1px #fff;
 }
 
-.app-shell .comparison-chart__arrival-value {
+.ws .comparison-chart__arrival-value {
   position: absolute;
-  top: 32px;
-  transform: translateX(-50%);
-  font-size: 11px;
+  top: 22px;
+  color: var(--text);
+  font-size: 0.72rem;
   font-weight: 650;
   white-space: nowrap;
-  color: #333745;
+  transform: translateX(-50%);
 }
 
-.app-shell .cash-flow-section {
-  min-width: 0;
-  margin-top: 22px;
+.ws .comparison-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--text-2);
+  font-size: 0.78rem;
 }
 
-.app-shell .cash-flow-heading,
-.app-shell .cash-flow-legend,
-.app-shell .cash-flow-legend span,
-.app-shell .cash-flow-interval,
-.app-shell .cash-flow-navigation {
+.ws .comparison-chart__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ws .comparison-chart__legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* Where your money is (donut) */
+.ws .inventory-value-chart {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+}
+
+.ws .inventory-value-chart__visual {
+  position: relative;
+  width: 170px;
+  height: 170px;
+}
+
+.ws .inventory-value-chart__visual svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ws .inventory-value-chart__total {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.ws .inventory-value-chart__total span {
+  color: var(--text-3);
+  font-size: 0.75rem;
+}
+
+.ws .inventory-value-chart__total strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws .inventory-value-chart__legend {
+  display: grid;
+  gap: 4px;
+}
+
+.ws .inventory-value-chart__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.ws .inventory-value-chart__entry > span {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-2);
 }
 
-.app-shell .cash-flow-heading h3 { margin: 0; }
-.app-shell .cash-flow-legend { gap: 20px; font-size: 12px; color: #625b61; }
-.app-shell .cash-flow-legend span { gap: 7px; }
-.app-shell .cash-flow-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
-.app-shell .cash-flow-in { fill: #477d3f; background: #477d3f; }
-.app-shell .cash-flow-out { fill: #ce8db2; background: #ce8db2; }
-.app-shell .cash-flow-interval { margin-left: auto; font-size: 12px; }
-.app-shell .cash-flow-interval select { width: auto; min-height: 36px; padding: 6px 12px; background: white; color: #333745; border: 1px solid #e3dce1; border-radius: 9px; }
-.app-shell .cash-flow-summary { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 24px 0 18px; }
-.app-shell .cash-flow-summary span { display: grid; gap: 5px; color: #71666e; font-size: 12px; }
-.app-shell .cash-flow-summary strong { font-size: 21px; color: #333745; font-variant-numeric: tabular-nums; }
-.app-shell .cash-flow-navigation { justify-content: flex-end; font-size: 12px; margin-bottom: 10px; }
-.app-shell .cash-flow-navigation button { min-width: 36px; padding: 6px 10px; }
-.app-shell .cash-flow-scroll { overflow-x: auto; }
-.app-shell .cash-flow-plot { display: block; width: 100%; min-width: 740px; }
-.app-shell .cash-flow-plot text { font-size: 11px; fill: #776f77; }
-.app-shell .cash-flow-grid { stroke: #eee9ed; stroke-dasharray: 3 4; }
-.app-shell .cash-flow-period { cursor: pointer; }
-.app-shell .cash-flow-period:focus { outline: 2px solid #477d3f; outline-offset: -2px; }
-.app-shell .cash-flow-detail { min-height: 20px; margin: 10px 0; font-size: 12px; color: #333745; font-variant-numeric: tabular-nums; }
-.app-shell .cash-flow-note { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: #71666e; }
+.ws .inventory-value-chart__entry i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.ws .inventory-value-chart__entry strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.ws .inventory-value-chart__entry small {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ws .inventory-value-chart__note {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 0.75rem;
+}
+
+/* Cash flow */
+.ws .cash-flow-section {
+  min-width: 0;
+}
+
+.ws .cash-flow-heading,
+.ws .cash-flow-legend,
+.ws .cash-flow-legend span,
+.ws .cash-flow-interval,
+.ws .cash-flow-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ws .cash-flow-heading h2 {
+  font-size: 1rem;
+}
+
+.ws .cash-flow-legend {
+  gap: 16px;
+  color: var(--text-2);
+  font-size: 0.78rem;
+}
+
+.ws .cash-flow-legend span {
+  gap: 6px;
+}
+
+.ws .cash-flow-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.ws .cash-flow-in {
+  fill: var(--chart-in);
+  background: var(--chart-in);
+}
+
+.ws .cash-flow-out {
+  fill: var(--chart-out);
+  background: var(--chart-out);
+}
+
+.ws .cash-flow-interval {
+  gap: 8px;
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 0.82rem;
+}
+
+.ws .cash-flow-interval select {
+  width: auto;
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.ws .cash-flow-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 18px 0 10px;
+}
+
+.ws .cash-flow-summary span {
+  display: grid;
+  gap: 2px;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.ws .cash-flow-summary strong {
+  color: var(--text);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws .cash-flow-summary strong.positive {
+  color: var(--success);
+}
+
+.ws .cash-flow-summary strong.negative {
+  color: var(--danger);
+}
+
+.ws .cash-flow-navigation {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.ws .cash-flow-navigation .button {
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.ws .cash-flow-scroll {
+  overflow-x: auto;
+}
+
+.ws .cash-flow-plot {
+  display: block;
+  width: 100%;
+  min-width: 740px;
+}
+
+.ws .cash-flow-plot text {
+  fill: var(--text-3);
+  font-size: 11px;
+}
+
+.ws .cash-flow-grid {
+  stroke: var(--border);
+  stroke-dasharray: 3 4;
+}
+
+.ws .cash-flow-period {
+  cursor: pointer;
+}
+
+.ws .cash-flow-period:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ws .cash-flow-detail {
+  min-height: 20px;
+  margin: 8px 0;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws .cash-flow-note {
+  margin: 4px 0 0;
+  color: var(--text-3);
+  font-size: 0.76rem;
+}
 
 @media (max-width: 600px) {
-  .app-shell .cash-flow-heading { gap: 16px; }
-  .app-shell .cash-flow-interval { margin-left: 0; }
-  .app-shell .cash-flow-navigation { justify-content: space-between; gap: 6px; }
-  .app-shell .cash-flow-summary { gap: 14px 24px; }
-  .app-shell .cash-flow-summary strong { font-size: 18px; }
+  .ws .inventory-value-chart {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .ws .inventory-value-chart__legend {
+    width: 100%;
+  }
+
+  .ws .cash-flow-interval {
+    margin-left: 0;
+  }
+
+  .ws .cash-flow-navigation {
+    justify-content: space-between;
+  }
+
+  .ws .cash-flow-summary strong {
+    font-size: 1.05rem;
+  }
 }

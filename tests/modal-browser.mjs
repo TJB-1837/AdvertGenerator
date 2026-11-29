@@ -6,10 +6,10 @@ const { chromium } = await import(
 )
 
 const fixtureId = '\0virtual:modal-preview.jsx'
-const fixture = `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {Modal} from '/src/components/Modal.jsx';import '/src/styles.css';
+const fixture = `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {Modal} from '/src/components/Modal.jsx';import '/src/styles/workspace.css';
 const h=React.createElement;
 function Preview(){const [outer,setOuter]=useState(false);const [inner,setInner]=useState(false);window.__closed=window.__closed||[];
-return h('div',{className:'app-shell'},h('button',{id:'open',onClick:()=>setOuter(true)},'Open'),
+return h('div',{className:'ws'},h('button',{id:'open',onClick:()=>setOuter(true)},'Open'),
 outer?h(Modal,{title:'Outer',subtitle:'First',onClose:()=>{window.__closed.push('outer');setOuter(false)}},h('input',{'aria-label':'Outer field',defaultValue:'Some text to select'}),h('button',{type:'button',onClick:()=>setInner(true)},'Open inner')):null,
 inner?h(Modal,{title:'Inner',subtitle:'Second',onClose:()=>{window.__closed.push('inner');setInner(false)}},h('input',{'aria-label':'Inner field'}),h('button',{type:'button'},'Last')):null)}
 createRoot(document.getElementById('root')).render(h(Preview));`

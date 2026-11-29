@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { toUserMessage } from '../lib/errors'
 import { formatDate } from '../lib/workspace'
+import { useConfirm } from './ui'
 
 // AI assistants (such as Claude) the seller authorised through the Adrafteo connector.
 export function ConnectedApps({ dateFormat }) {
   const [grants, setGrants] = useState(null)
   const [error, setError] = useState('')
   const [revoking, setRevoking] = useState('')
+  const confirm = useConfirm()
 
   useEffect(() => {
     let active = true
@@ -29,7 +31,13 @@ export function ConnectedApps({ dateFormat }) {
   }, [])
 
   const revoke = async (grant) => {
-    if (!window.confirm(`Disconnect ${grant.client.name || 'this app'}? It will lose access to your Adrafteo data.`)) return
+    const confirmed = await confirm({
+      title: `Disconnect ${grant.client.name || 'this app'}?`,
+      message: 'It will immediately lose access to your Adrafteo data. You can connect it again later.',
+      confirmLabel: 'Disconnect',
+      tone: 'danger',
+    })
+    if (!confirmed) return
     setError('')
     setRevoking(grant.client.id)
     const { error: revokeError } = await supabase.auth.oauth.revokeGrant({ clientId: grant.client.id })

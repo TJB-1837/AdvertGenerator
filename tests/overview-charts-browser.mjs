@@ -8,7 +8,7 @@ const fixtureId = '\0virtual:overview-charts.jsx'
 const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {OverviewPage} from '/src/pages/OverviewPage.jsx';import '/src/styles.css';
 const date=new Date().toISOString().slice(0,10);
 const items=[{id:'a',name:'Arrived',status:'in_stock',purchase_date:date,purchase_price:100},{id:'b',name:'Transit',status:'in_transit',purchase_date:date,purchase_price:100},{id:'c',name:'Sold',status:'sold',purchase_date:date,purchase_price:60,sale_date:date,sale_price:100,selling_fees:10},{id:'d',name:'Older',status:'kept',purchase_date:'2019-01-01',purchase_price:1}];
-createRoot(document.getElementById('root')).render(React.createElement('main',{className:'app-shell'},React.createElement(OverviewPage,{items,templates:[],lots:[],shipments:[{id:'s',shipment_date:date,forwarder_to_home:30}],allocations:[{item_id:'a',shipment_id:'s',allocated_cost:30}],onOpenTemplates:()=>{},onOpenInventory:()=>{}})));`
+createRoot(document.getElementById('root')).render(React.createElement('main',{className:'ws'},React.createElement(OverviewPage,{items,templates:[],lots:[],shipments:[{id:'s',shipment_date:date,forwarder_to_home:30}],allocations:[{item_id:'a',shipment_id:'s',allocated_cost:30}],onOpenTemplates:()=>{},onOpenInventory:()=>{}})));`
 const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), appType: 'custom', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'overview-fixture', resolveId(id) { if (id === 'virtual:overview-charts.jsx') return fixtureId }, load(id) { if (id === fixtureId) return fixture } }] })
 server.middlewares.use('/__overview', async (request, response, next) => {
   try {

@@ -53,10 +53,11 @@ Run these SQL files from the Supabase SQL Editor, in this order. Every file can 
 4. `supabase/inventory.sql` creates the inventory schema, access policies and transactional shipment functions.
 5. `supabase/quantity-lots.sql` adds quantity splitting and full lot editing.
 6. `supabase/inventory-integrity.sql` makes the database derive every item cost total and creates lots atomically. The workspace needs it to create or duplicate lots.
-7. `supabase/feedback.sql` creates the feedback table and allows public submissions without allowing public reads.
-8. `supabase/delete_my_account.sql` creates the secure account deletion function used by the account settings panel.
+7. `supabase/shipment-arrival.sql` moves items and lots from "In transit" to "In stock" when they are added to a new import shipment.
+8. `supabase/feedback.sql` creates the feedback table and allows public submissions without allowing public reads.
+9. `supabase/delete_my_account.sql` creates the secure account deletion function used by the account settings panel.
 
-On an existing project, run `templates.sql` and `inventory-integrity.sql` once before deploying this version of the frontend. If your templates table already has policies with other names, they keep working alongside the new ones; delete the duplicates from **Authentication > Policies** if you prefer.
+On an existing project, run `templates.sql`, `inventory-integrity.sql` and `shipment-arrival.sql` once before deploying this version of the frontend. If your templates table already has policies with other names, they keep working alongside the new ones; delete the duplicates from **Authentication > Policies** if you prefer.
 
 Enable email/password authentication in **Authentication > Providers**. Email confirmation can remain disabled during early testing, then be enabled before a public launch.
 
@@ -80,8 +81,11 @@ Setup reference: [Supabase Google sign-in documentation](https://supabase.com/do
 - Personal listing templates stored in Supabase
 - Variables in listing titles and descriptions, such as `[Brand]` or `[Size]`
 - Client-side advert generation with no AI or server compute required
-- Copy-ready title and description
-- Safe close confirmation for unsaved template and generator data
+- Copy-ready title and description, copied separately or together; "Mark as listed" right after generating from an item
+- Inventory table: change an item's status in place, record a sale in a short dialog, filter by status or stale stock (unsold for 60+ days), sort by clicking column headers, press `/` to search
+- Overview with next actions (to list, in transit, stale stock) that open the matching inventory filter
+- Four colour palettes (Atelier, Ardoise, Sauge, Nuit dark mode), chosen in Account & preferences and saved on the device
+- Confirmation dialogs for deletions and unsaved changes; short notifications after each save
 - Account password change and permanent account deletion
 - Feedback form stored in Supabase
 
@@ -158,13 +162,15 @@ Adrafteo is currently an early beta. Templates and feedback are persisted in Sup
 ## Finding your way around the code
 
 - `src/App.jsx`: connects the session, loaded data, navigation and save/delete actions.
-- `src/pages/`: full screens (public pages, Overview, Inventory and the dedicated Import shipment page). Import page styles are scoped in `ShipmentPage.css`.
+- `src/pages/`: full screens (public pages, Overview, Inventory, Templates and the dedicated Import shipment page). Import page styles are scoped in `ShipmentPage.css`.
 - `src/components/`: forms, cards and dialogs. For example, `ShipmentForm.jsx` handles the shipment form, and `InventoryItemForm.jsx` handles one item and `LotCreateForm.jsx` creates a lot (`InventoryQuantityForms.jsx` edits lots and splits quantities).
 - `src/hooks/`: data and state used by `App.jsx`: `useInventory`, `useTemplates`, `usePreferences` (date format and currency, with the exchange rate locked when the currency is chosen) and `useWorkspaceView` (the section shown, kept in the URL as `/app?view=inventory`).
 - `src/lib/workspace.js`: shared calculations, formatting, currency settings and template variable replacement.
 - `src/lib/errors.js`: turns database and network errors into messages for sellers.
 - `src/lib/supabase.js`: the Supabase client.
-- `src/styles.css`: the shared stylesheet; legacy overrides remain for a separate visual cleanup.
+- `src/styles/workspace.css`: the workspace design system. Colours are tokens (`--accent`, `--surface`, `--status-sold`…) defined once per palette at the top; components only use tokens. Palettes are listed in `src/lib/theme.js`.
+- `src/styles.css`: public website styles only (landing, guides, legal pages).
+- `src/lib/statuses.js`: status order, labels, colours and stock age. `src/components/ui.jsx`: menus, notifications, confirmation dialog and status badges shared by every screen.
 - `supabase/inventory.sql`: inventory schema, access policies and transactional shipment functions.
 
 A component is a JavaScript function returning JSX (HTML-like markup). `export` makes a component available to another file; `import` brings it into that file. `App.jsx` passes values and callbacks to components through props. To change a field, start in its form component; to change a calculation, start in `workspace.js`.
@@ -181,7 +187,7 @@ Use a lot's **Edit** action to edit, add or remove sub-items. Goods, lot deliver
 
 ### Import shipment costs
 
-Use **Inventory > Import shipment** to manage import delivery, VAT and forwarding costs. Select items or lots and their physical quantities, then enter delivery and any optional fees. Each row previews its current total cost, added fees and new final cost. If only some units travel, those new fees are added to the inventory row total; the preview also includes the other units on that row.
+Use **Inventory > Import shipment** to manage import delivery, VAT and forwarding costs. Saving the shipment moves the selected rows that were "In transit" (and their lots) to "In stock" (requires `supabase/shipment-arrival.sql`). Select items or lots and their physical quantities, then enter delivery and any optional fees. Each row previews its current total cost, added fees and new final cost. If only some units travel, those new fees are added to the inventory row total; the preview also includes the other units on that row.
 
 Automatic VAT uses `sum(base_purchase_price / quantity * selected_quantity) × VAT rate`. Individual seller-to-forwarder delivery, allocated lot shipping and all shipment costs are excluded from this default base. The page displays the base and formula. A custom taxable base or an invoice VAT amount can be entered explicitly instead. Included VAT and additional delivery/forwarding fees are then shared proportionally to goods value, equally per physical unit, or manually according to the selected allocation method. Existing acquisition delivery is never prefilled as a new shipment charge.
 
