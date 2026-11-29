@@ -190,6 +190,17 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await dialog.count(), 1, 'dismissed confirmations keep the form open')
 
+  // Leboncoin is built in; any other platform can be added on the spot.
+  await dialog.getByText('Leboncoin', { exact: true }).click()
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await dialog.getByLabel('New platform name').fill('Draft')
+  await page.keyboard.press('Escape')
+  assert.equal(await dialog.count(), 1, 'Escape cancels the new platform, not the dialog')
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await dialog.getByLabel('New platform name').fill('Vide-grenier')
+  await page.keyboard.press('Enter')
+  assert.equal(await dialog.getByLabel('Vide-grenier').isChecked(), true, 'a new platform is selected')
+
   await dialog.getByRole('button', { name: 'Add item' }).click()
   await page.waitForFunction(() => window.__calls.some((call) => call.table === 'inventory_items' && call.op === 'insert'))
   const insert = (await calls()).find((call) => call.table === 'inventory_items' && call.op === 'insert').payload
@@ -198,8 +209,9 @@ try {
   }
   assert.equal(insert.user_id, 'user-1')
   assert.equal(insert.purchase_price, 108, 'cost = goods + acquisition shipping only')
+  assert.deepEqual(insert.platforms, ['Leboncoin', 'Vide-grenier'])
   await dialog.waitFor({ state: 'detached' })
-  console.log('PASS: duplicated items drop shipment and lot costs; unsaved edits are protected')
+  console.log('PASS: duplicated items drop shipment and lot costs; unsaved edits are protected; Leboncoin and custom platforms are saved')
 
   assert.deepEqual(errors, [])
 } finally {

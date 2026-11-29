@@ -15,6 +15,7 @@ import { Icon } from './components/Icon'
 import { ActionMenu, ConfirmProvider, ToastProvider, useConfirm, useToast } from './components/ui'
 import { TemplateForm, CrossVariablesPanel, GeneratorPanel } from './components/TemplateForms'
 import { InventoryForm, QuickSaleForm } from './components/InventoryItemForm'
+import { PlatformsProvider } from './components/PlatformToggles'
 import { LotFormV2 } from './components/LotCreateForm'
 import { FullLotEditor, SplitQuantityForm } from './components/InventoryQuantityForms'
 import { ShipmentPage } from './pages/ShipmentPage'
@@ -348,6 +349,7 @@ function Workspace({ session, theme, onThemeChange }) {
   ))
 
   return (
+    <PlatformsProvider items={inventory.items}>
     <div className="app-shell">
       <header className="ws-header">
         <div className="ws-header__inner">
@@ -580,6 +582,7 @@ function Workspace({ session, theme, onThemeChange }) {
 
       {showFeedback ? <FeedbackPanel onClose={() => setShowFeedback(false)} /> : null}
     </div>
+    </PlatformsProvider>
   )
 }
 

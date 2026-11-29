@@ -2892,3 +2892,33 @@ button.chip {
 .ws .account-section .form > .button {
   justify-self: start;
 }
+
+/* Custom platform: an "Add" chip that turns into a small text field. */
+.ws .platform-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.ws .platform-add:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.ws.ws .platform-add-input {
+  width: 170px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+}

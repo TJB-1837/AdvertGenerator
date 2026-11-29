@@ -1,4 +1,5 @@
 import { MoneyInput } from './MoneyInput'
+import { PlatformToggles } from './PlatformToggles'
 import { useEffect, useRef, useState } from 'react'
 import {
   currencyOptions,
@@ -6,31 +7,12 @@ import {
   formatMoney,
   parseMoneyInput,
   getItemSellerToForwarderCost,
-  platformOptions,
   getItemPlatforms,
 } from '../lib/workspace'
 import { getStatusLabel, statusHints, statusOrder, todayIso } from '../lib/statuses'
 
 const symbol = () => currencyOptions[currencySettings.currency].symbol
 const amount = (value) => Number(value || 0)
-
-export function PlatformToggles({ value, onChange, legend = 'Platforms' }) {
-  const toggle = (platform) =>
-    onChange(value.includes(platform) ? value.filter((entry) => entry !== platform) : [...value, platform])
-  return (
-    <fieldset className="platform-picker">
-      <legend>{legend}</legend>
-      <div className="platform-options">
-        {platformOptions.map((platform) => (
-          <label key={platform}>
-            <input type="checkbox" checked={value.includes(platform)} onChange={() => toggle(platform)} />
-            <span>{platform}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 export function ProfitPreview({ salePrice, cost, fees }) {
   const profit = amount(salePrice) - amount(cost) - amount(fees)

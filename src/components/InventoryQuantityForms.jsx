@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MoneyInput } from './MoneyInput'
-import { allocateAmountByQuantities, allocateLotShipmentCosts, formatMoney, parseMoneyInput, getItemPlatforms, platformOptions } from '../lib/workspace'
+import { allocateAmountByQuantities, allocateLotShipmentCosts, formatMoney, parseMoneyInput, getItemPlatforms } from '../lib/workspace'
+import { PlatformToggles } from './PlatformToggles'
 import { toUserMessage } from '../lib/errors'
 
 const statuses = ['kept', 'in_stock', 'to_list', 'listed', 'sold', 'in_transit']
@@ -92,7 +93,7 @@ export function FullLotEditor({ lot, items: initialItems, allocations = [], temp
           <label><span>Template</span><select value={item.template_id || ''} onChange={(event) => update(index, 'template_id', event.target.value)}><option value="">No template</option>{templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
           {['seller_to_forwarder_cost', 'target_sale_price', 'sale_price', 'selling_fees'].map((field) => <label key={field}><span>{field === 'selling_fees' ? 'Sale costs (commission + buyer shipping)' : field === 'seller_to_forwarder_cost' ? 'Shipping cost' : field.replaceAll('_', ' ')}</span><MoneyInput value={item[field] ?? ''} onValueChange={(value) => update(index, field, parseMoneyInput(value))} /></label>)}
           <label><span>Notes</span><textarea value={item.notes || ''} onChange={(event) => update(index, 'notes', event.target.value)} /></label>
-        </div><fieldset><legend>Marketplaces</legend>{platformOptions.map((platform) => <label key={platform}><input type="checkbox" checked={getItemPlatforms(item).includes(platform)} onChange={() => update(index, 'platforms', getItemPlatforms(item).includes(platform) ? getItemPlatforms(item).filter((value) => value !== platform) : [...getItemPlatforms(item), platform])} />{platform}</label>)}</fieldset></details>
+        </div><PlatformToggles legend="Marketplaces" value={getItemPlatforms(item)} onChange={(platforms) => update(index, 'platforms', platforms)} /></details>
         <p>Goods {formatMoney(Number(goodsShares[index] || 0))} · Lot shipping {formatMoney(Number(shippingShares[index] || 0))} · Individual delivery {formatMoney(Number(item.seller_to_forwarder_cost || 0))} · Shipment fees {formatMoney(inboundShares[index] || 0)} · <strong>Final {formatMoney(Number(goodsShares[index] || 0) + Number(shippingShares[index] || 0) + Number(item.seller_to_forwarder_cost || 0) + Number(inboundShares[index] || 0))}</strong></p>
         <button type="button" className="button button--ghost" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, at) => at !== index))}>{item.id ? 'Remove sub-item' : 'Remove new item'}</button>
       </section>)}

@@ -260,6 +260,7 @@ export function generateAdvertText(content, values) {
 
 export const platformOptions = [
   'Vinted',
+  'Leboncoin',
   'eBay',
   'Depop',
   'Facebook Marketplace',

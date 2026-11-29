@@ -1,11 +1,11 @@
 import { MoneyInput } from './MoneyInput'
+import { PlatformToggles } from './PlatformToggles'
 import { useEffect, useRef, useState } from 'react'
 import {
   formatMoneyInput,
   parseMoneyInput,
   allocateAmount,
   allocateAmountByQuantities,
-  platformOptions,
 } from '../lib/workspace'
 
 function createBlankLotItem() {
@@ -121,21 +121,6 @@ export function LotFormV2({ templates, onSave, onCancel, dirtyRef }) {
     setItems((current) =>
       current.map((item, itemIndex) => (itemIndex === index ? { ...item, [field]: value } : item)),
     )
-  const togglePlatform = (index, platform) =>
-    updateItem(
-      index,
-      'platforms',
-      items[index].platforms.includes(platform)
-        ? items[index].platforms.filter((value) => value !== platform)
-        : [...items[index].platforms, platform],
-    )
-  const toggleCommonPlatform = (platform) =>
-    setCommonFields((current) => ({
-      ...current,
-      platforms: current.platforms.includes(platform)
-        ? current.platforms.filter((value) => value !== platform)
-        : [...current.platforms, platform],
-    }))
   const applyCommonFields = () => {
     setLotFields((current) => ({
       ...current,
@@ -308,21 +293,10 @@ export function LotFormV2({ templates, onSave, onCancel, dirtyRef }) {
             </select>
           </label>
         </div>
-        <fieldset className="platform-picker">
-          <legend>Platforms</legend>
-          <div className="platform-options">
-            {platformOptions.map((platform) => (
-              <label key={platform}>
-                <input
-                  type="checkbox"
-                  checked={commonFields.platforms.includes(platform)}
-                  onChange={() => toggleCommonPlatform(platform)}
-                />
-                <span>{platform}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <PlatformToggles
+          value={commonFields.platforms}
+          onChange={(platforms) => setCommonFields((current) => ({ ...current, platforms }))}
+        />
         <button type="button" className="button button--ghost" onClick={applyCommonFields}>
           Apply to all items
         </button>
@@ -579,21 +553,7 @@ export function LotFormV2({ templates, onSave, onCancel, dirtyRef }) {
                 </select>
               </label>
             </div>
-            <fieldset className="platform-picker">
-              <legend>Platforms</legend>
-              <div className="platform-options">
-                {platformOptions.map((platform) => (
-                  <label key={platform}>
-                    <input
-                      type="checkbox"
-                      checked={item.platforms.includes(platform)}
-                      onChange={() => togglePlatform(index, platform)}
-                    />
-                    <span>{platform}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <PlatformToggles value={item.platforms} onChange={(platforms) => updateItem(index, 'platforms', platforms)} />
             <label>
               <span>Item notes</span>
               <textarea
