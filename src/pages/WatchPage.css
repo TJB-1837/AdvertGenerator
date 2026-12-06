@@ -1,0 +1,429 @@
+/* eBay Watch page. Colours come from the workspace tokens. */
+
+.ws .watch-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.ws .watch-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+}
+
+.ws .watch-notice > span {
+  flex: 1;
+  min-width: 200px;
+}
+
+.ws .watch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.ws .watch-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- Searches ---------- */
+
+.ws .watch-searches {
+  position: sticky;
+  top: 76px;
+}
+
+.ws .watch-searches .card__body {
+  display: grid;
+  gap: 8px;
+}
+
+.ws .watch-searches__empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.ws .watch-search {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.ws .watch-search--paused {
+  opacity: 0.72;
+}
+
+.ws .watch-search__main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws .watch-search__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ws .watch-search__title .link-button {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.ws .watch-search__keywords,
+.ws .watch-search__meta,
+.ws .watch-search__status {
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+.ws .watch-search__keywords {
+  color: var(--text-2);
+}
+
+.ws .watch-search__meta {
+  color: var(--text-3);
+}
+
+.ws .watch-search__status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.ws .watch-search__controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---------- Switch ---------- */
+
+.ws .switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 38px;
+  height: 22px;
+}
+
+.ws .switch input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ws .switch input:disabled {
+  cursor: not-allowed;
+}
+
+.ws .switch__track {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.15s ease;
+}
+
+.ws .switch__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease;
+}
+
+.ws .switch input:checked + .switch__track {
+  background: var(--accent);
+}
+
+.ws .switch input:checked + .switch__track::after {
+  transform: translateX(16px);
+}
+
+.ws .switch input:focus-visible + .switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ws .switch input:disabled + .switch__track {
+  opacity: 0.45;
+}
+
+/* ---------- Feed ---------- */
+
+.ws .watch-feed {
+  min-width: 0;
+}
+
+.ws .watch-feed__select {
+  width: auto;
+  min-width: 160px;
+}
+
+.ws .watch-listings {
+  display: grid;
+  gap: 10px;
+}
+
+.ws .watch-listing {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.ws .watch-listing--new {
+  border-left: 3px solid var(--accent);
+}
+
+.ws .watch-listing--ignored {
+  opacity: 0.7;
+}
+
+.ws .watch-listing__image {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: var(--text-3);
+  background: var(--sunken);
+}
+
+.ws .watch-listing__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ws .watch-listing__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ws .watch-listing__title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ws .watch-listing__title:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.ws .watch-listing__title .icon {
+  margin-left: 4px;
+  vertical-align: -1px;
+  color: var(--text-3);
+}
+
+.ws .watch-listing__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.ws .watch-listing__price strong {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws .watch-listing__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.ws .watch-listing__actions {
+  display: grid;
+  justify-items: stretch;
+  gap: 6px;
+}
+
+.ws .watch-listing__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ---------- Settings and form ---------- */
+
+.ws .watch-channel {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.ws .watch-channel:first-of-type {
+  border-top: 0;
+}
+
+.ws .watch-channel__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.ws .watch-channel__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ws .watch-channel__body > p {
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.ws .watch-channel__details {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.82rem;
+}
+
+.ws .watch-channel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ws .watch-channel__control {
+  padding-top: 6px;
+}
+
+.ws .form label.watch-check,
+.ws label.watch-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ws .form label.watch-check > span:first-child,
+.ws label.watch-check > span {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ws .watch-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.ws .watch-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ws .watch-form-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+@media (max-width: 900px) {
+  .ws .watch-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws .watch-searches {
+    position: static;
+  }
+
+  /* On a phone, new listings come first; searches follow. */
+  .ws .watch-feed {
+    order: -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .ws .watch-listing {
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .ws .watch-listing__image {
+    width: 72px;
+    height: 72px;
+  }
+
+  .ws .watch-listing__actions {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ws .watch-channel {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ws .watch-channel__icon {
+    display: none;
+  }
+}

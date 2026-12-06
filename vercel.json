@@ -32,7 +32,16 @@
         },
         {
           "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.frankfurter.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ebayimg.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.frankfurter.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
         }
       ]
     },
@@ -72,6 +81,18 @@
   "functions": {
     "api/mcp.js": {
       "maxDuration": 30
+    },
+    "api/watch-run.js": {
+      "maxDuration": 60
+    },
+    "api/watch-test-notification.js": {
+      "maxDuration": 20
+    },
+    "api/telegram-webhook.js": {
+      "maxDuration": 15
+    },
+    "api/ebay-account-deletion.js": {
+      "maxDuration": 10
     }
   }
 }

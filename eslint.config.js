@@ -22,7 +22,11 @@ export default [
     },
   },
   {
-    files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,mjs}', 'mcp/**/*.js', 'api/**/*.js', '*.config.js'],
+    files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,mjs}', 'mcp/**/*.js', 'api/**/*.js', 'watch/**/*.js', '*.config.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    files: ['public/sw.js'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: globals.serviceworker },
   },
 ]

@@ -27,6 +27,12 @@ const paths = {
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   arrowDown: 'M12 5v14M6 13l6 6 6-6',
   home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z',
+  watch: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0',
+  send: 'M21 3 3 10.5l7 2.5 2.5 7zM10 13 21 3',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
 }
 
 export function Icon({ name, size = 16, className = '', ...props }) {

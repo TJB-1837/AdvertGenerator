@@ -37,6 +37,8 @@ Advert generation runs in the browser. It replaces variables such as `[Brand]`, 
 
 ## Implemented
 
+- eBay Watch (new **Watch** tab): saved eBay.com searches (keywords, whole-word excluded words, USD price range, condition, Buy It Now/auction, 3–60 min frequency, active and notify switches) checked by a background job using the official Browse API (OAuth client credentials with a token shared between serverless instances). Supabase pg_cron calls `api/watch-run.js` every minute (works on the Vercel Hobby plan); due searches are leased with `FOR UPDATE SKIP LOCKED`, and identical searches from several sellers share one eBay call. Deduplication relies on a unique `(search_id, ebay_item_id)` key. The first check, and the first check after a criteria change or reactivation, is silent; listings created before `watch_since` are ignored. Quotas: daily call counter with a 4,500 budget, global pause after HTTP 429 (Retry-After), exponential per-search backoff capped at one hour, and a load factor that stretches intervals when planned calls exceed the budget. Notifications are decoupled from detection and retried up to 5 times: Web Push (service worker, VAPID, one subscription per device) and Telegram (single-use start link, webhook, photo + button), each switchable per seller with a test button; email is reserved in the notifier interface. Bursts send 5 alerts plus a summary. The feed offers Ignore (undoable), Restore and Add to inventory, which converts USD to EUR and puts shipping in "Seller → forwarder" when the delivery location is marked as a forwarder. Delivery location stores only country + postal code. Free-plan limits (3 active searches, 3 min minimum) live in `watch_user_limits` for a future paid plan. Added `api/ebay-account-deletion.js` for eBay's Marketplace Account Deletion requirement (no eBay member data is stored). Run `supabase/ebay_watch.sql`, then `supabase/ebay_watch_cron.sql` after storing the Vault secrets; see README for the eBay, Telegram, VAPID and Vercel variables.
+
 - Inventory sorting now supports purchase cost, resale value (actual sold price or target for unsold rows), realised ROI and sale date in both directions, including sub-items inside lots. Lot resale totals aggregate child values, ROI matches the displayed realised lot ROI, and sale date uses the lot date or latest child sale. Missing values sort last in either direction.
 
 - Overview money-spent bar now marks the cumulative arrived value (all statuses except in_transit) at the transit boundary. Added a full-width cash-flow grouped bar chart with weekly/monthly periods, 12-period history navigation, incoming/outgoing/net totals and keyboard/touch period details. Purchases use item/lot purchase dates with allocated imports removed to avoid double counting; imports use shipment dates and include paid VAT, and sold-row revenue/seller fees use sale dates. Undated amounts are reported separately. This reconstructs flows from current inventory and recorded shipments, so deleted purchases and unrecorded payment dates are unavailable. No SQL change required.
@@ -143,6 +145,8 @@ Run these files in the Supabase SQL Editor:
 - `supabase/inventory.sql`: creates the user-owned inventory and inventory-lot tables, RLS policies, indexes, item relationships, and the optional template relationship.
 - `supabase/inventory.sql`: also adds the quantity/cost migration and shipment/allocation tables; re-run it in Supabase before using shipment features.
 - `supabase/cross_variables.sql`: creates reusable user-owned default values for variables shared across templates, with RLS policies.
+- `supabase/ebay_watch.sql`: eBay Watch tables (searches, detected listings, settings, push subscriptions, limits, private job state), RLS with column grants, and the job functions reserved to the service role. Run after `inventory.sql`.
+- `supabase/ebay_watch_cron.sql`: schedules the eBay Watch job every minute and a nightly purge with pg_cron/pg_net, reading the job URL and secret from Supabase Vault.
 
 The `templates` table must already exist with at least:
 
@@ -209,6 +213,7 @@ Configure the two `VITE_SUPABASE_*` variables in Vercel for Production, Preview,
 - No billing or subscriptions.
 - No admin dashboard for feedback; feedback is read from Supabase Table Editor.
 - Feedback submissions are insert-only but need CAPTCHA or rate limiting before a public launch.
+- eBay Watch shares one eBay quota (5,000 Browse calls/day by default) across all sellers: about 9 searches at a 3-minute frequency before intervals are stretched. Request a higher limit through eBay's Application Growth Check before opening it widely. Shipping costs depend on what eBay returns in search results (often missing for calculated shipping). Web Push on iPhone requires adding Adrafteo to the home screen; Brave may need "Use Google services for push messaging". Email notifications are not connected yet. The eBay Watch job runs on Vercel Hobby, whose terms exclude commercial use: move to Vercel Pro before the paid plan.
 - Legal texts are present in-app; the owner name/contact email and retention periods are filled (two years after last connection for account data, 90 days for feedback), but the postal address, final hosting region, jurisdiction clause, and final legal review still need confirmation before going live.
 - No automated browser end-to-end tests yet. Business regression tests are available through npm test; the SQL runner is documented in README.
 - No migration tooling; SQL files are currently run manually in Supabase.
@@ -414,6 +419,7 @@ The production domain and SEO files are reachable. Google Search Console is stil
 - Keep the MVP focused on reusable text templates before adding AI or marketplace integrations.
 - Keep Adrafteo free during the current beta while validating repeated user value.
 - Defer the economic model and subscription tiers until the feature set and user feedback justify a pricing decision.
+- eBay Watch uses the official eBay Browse API only (no scraping), on eBay.com (`EBAY_US`) with prices in USD, converted to EUR only when a listing is added to the inventory. The job is scheduled by Supabase pg_cron rather than Vercel Cron so it can run every minute on the Hobby plan. It is free for every account with plan limits stored in the database, to become a paid feature later. Telegram and Web Push ship first; email waits for a sending service and DNS setup.
 - Potential monetization hypothesis: a limited free plan for the core template workflow, a first paid plan with higher or removed limits plus listing management, and a higher plan with crosslisting and sales analytics. Prices and final plan names remain undecided.
 
 ### Potential product and pricing ladder

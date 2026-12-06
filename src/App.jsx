@@ -8,6 +8,7 @@ import { useInventory, toDuplicateItemDraft } from './hooks/useInventory'
 import { useTemplates } from './hooks/useTemplates'
 import { usePreferences } from './hooks/usePreferences'
 import { useWorkspaceView } from './hooks/useWorkspaceView'
+import { useWatch } from './hooks/useWatch'
 import { AccountPanel, AuthPanel } from './components/Account'
 import { FeedbackPanel } from './components/FeedbackPanel'
 import { Modal } from './components/Modal'
@@ -22,6 +23,11 @@ import { ShipmentPage } from './pages/ShipmentPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { TemplatesPage } from './pages/TemplatesPage'
+import { WatchPage } from './pages/WatchPage'
+import { WatchSearchForm } from './components/WatchSearchForm'
+import { WatchSettingsPanel } from './components/WatchSettingsPanel'
+import { toWatchInventoryDraft } from './lib/watch'
+import { todayIso } from './lib/statuses'
 import './styles/workspace.css'
 
 const discardMessage = {
@@ -83,6 +89,7 @@ const navItems = [
   { view: 'overview', label: 'Overview', icon: 'overview' },
   { view: 'inventory', label: 'Inventory', icon: 'inventory' },
   { view: 'templates', label: 'Templates', icon: 'templates' },
+  { view: 'watch', label: 'Watch', icon: 'watch' },
 ]
 
 function Workspace({ session, theme, onThemeChange }) {
@@ -98,12 +105,17 @@ function Workspace({ session, theme, onThemeChange }) {
   const { templates, crossVariables, saveTemplate, deleteTemplate, duplicateTemplate, saveCrossVariables } =
     useTemplates(userId, reportError)
   const inventory = useInventory(userId, reportError)
+  const watch = useWatch(userId)
   const [activeView, setActiveView] = useWorkspaceView()
   const [inventoryFilter, setInventoryFilter] = useState('all')
 
   const [editorTemplate, setEditorTemplate] = useState(null)
   const [generator, setGenerator] = useState(null)
   const [inventoryEditor, setInventoryEditor] = useState(null)
+  // Detected eBay listing being added to the inventory, marked "added" once saved.
+  const [inventorySource, setInventorySource] = useState(null)
+  const [watchSearchEditor, setWatchSearchEditor] = useState(null)
+  const [showWatchSettings, setShowWatchSettings] = useState(false)
   const [saleItem, setSaleItem] = useState(null)
   const [lotEditor, setLotEditor] = useState(null)
   const [splitItem, setSplitItem] = useState(null)
@@ -114,6 +126,7 @@ function Workspace({ session, theme, onThemeChange }) {
   const templateEditorDirty = useRef(false)
   const lotEditorDirty = useRef(false)
   const inventoryEditorDirty = useRef(false)
+  const watchSearchDirty = useRef(false)
   const setTemplateDirty = useCallback((dirty) => {
     templateEditorDirty.current = dirty
   }, [])
@@ -170,14 +183,27 @@ function Workspace({ session, theme, onThemeChange }) {
 
   /* ---------- Inventory ---------- */
 
+  const closeInventoryEditor = () => {
+    setInventoryEditor(null)
+    setInventorySource(null)
+  }
+
   const handleSaveInventoryItem = async (draft, { keepOpen = false } = {}) => {
     const saved = await inventory.saveItem(draft)
     if (!saved) return saved
+    if (inventorySource && !draft.id) {
+      try {
+        await watch.setItemStatus([inventorySource.id], 'added', saved.id)
+      } catch (failure) {
+        reportError(failure)
+      }
+      setInventorySource(null)
+    }
     if (draft.id) toast('Changes saved')
     else toast(keepOpen ? `“${draft.name}” added — ready for the next one` : `“${draft.name}” added`)
     if (!keepOpen) {
       inventoryEditorDirty.current = false
-      setInventoryEditor(null)
+      closeInventoryEditor()
     }
     return saved
   }
@@ -282,6 +308,59 @@ function Workspace({ session, theme, onThemeChange }) {
     }
   }
 
+  /* ---------- eBay Watch ---------- */
+
+  const handleSaveWatchSearch = async (payload, id) => {
+    await watch.saveSearch(payload, id)
+    watchSearchDirty.current = false
+    setWatchSearchEditor(null)
+    toast(id ? 'Search saved' : `Watching “${payload.name}” — first check within a minute`)
+    watch.refreshStatus().catch(() => {})
+  }
+
+  const handleDeleteWatchSearch = async (search) => {
+    const confirmed = await confirm({
+      title: 'Delete this search?',
+      message: `“${search.name}” and the listings it found will be deleted. Items already added to your inventory stay.`,
+      confirmLabel: 'Delete search',
+      tone: 'danger',
+    })
+    if (!confirmed) return
+    try {
+      await watch.deleteSearch(search.id)
+      toast('Search deleted')
+    } catch (failure) {
+      reportError(failure)
+    }
+  }
+
+  const handleToggleWatchSearch = async (search, isActive, notify = search.notify) => {
+    try {
+      await watch.saveSearch({ is_active: isActive, notify }, search.id)
+      if (isActive !== search.is_active) toast(isActive ? `“${search.name}” resumed — first check within a minute` : `“${search.name}” paused`)
+      else toast(notify ? 'Notifications turned on' : 'Notifications muted for this search')
+      watch.refreshStatus().catch(() => {})
+    } catch (failure) {
+      toast({ message: toUserMessage(failure), tone: 'error' })
+    }
+  }
+
+  const setWatchItemsStatus = async (items, status, message) => {
+    const ids = items.map((item) => item.id)
+    const previous = items[0]?.status ?? 'new'
+    try {
+      await watch.setItemStatus(ids, status)
+      toast({ message, action: { label: 'Undo', onClick: () => watch.setItemStatus(ids, previous).catch(reportError) } })
+    } catch (failure) {
+      reportError(failure)
+    }
+  }
+
+  const openInventoryFromWatch = (item, rates) => {
+    setInventoryEditor(toWatchInventoryDraft(item, { isForwarder: Boolean(watch.settings?.delivery_is_forwarder), rates, today: todayIso() }))
+    setInventorySource(item)
+  }
+
   const openGenerator = (template, initialValues, context) => {
     setInventoryEditor(null)
     setEditorTemplate(null)
@@ -343,6 +422,11 @@ function Workspace({ session, theme, onThemeChange }) {
       {entry.view === 'inventory' && toListCount ? (
         <span className="ws-nav__count" title={`${toListCount} to list`}>
           {toListCount}
+        </span>
+      ) : null}
+      {entry.view === 'watch' && watch.newCount ? (
+        <span className="ws-nav__count" title={`${watch.newCount} new eBay listing${watch.newCount === 1 ? '' : 's'}`}>
+          {watch.newCount}
         </span>
       ) : null}
     </button>
@@ -415,6 +499,19 @@ function Workspace({ session, theme, onThemeChange }) {
             dateFormat={preferences.dateFormat}
             onOpenInventory={openInventory}
             onCreate={() => setInventoryEditor({})}
+          />
+        ) : activeView === 'watch' ? (
+          <WatchPage
+            watch={watch}
+            onCreate={() => setWatchSearchEditor({})}
+            onEdit={setWatchSearchEditor}
+            onDelete={handleDeleteWatchSearch}
+            onToggle={handleToggleWatchSearch}
+            onOpenSettings={() => setShowWatchSettings(true)}
+            onAddToInventory={openInventoryFromWatch}
+            onIgnore={(item) => setWatchItemsStatus([item], 'ignored', 'Listing ignored')}
+            onRestore={(item) => setWatchItemsStatus([item], 'new', 'Listing restored')}
+            onIgnoreAll={(items) => setWatchItemsStatus(items, 'ignored', `${items.length} listings ignored`)}
           />
         ) : activeView === 'templates' ? (
           <TemplatesPage
@@ -526,8 +623,14 @@ function Workspace({ session, theme, onThemeChange }) {
       {inventoryEditor ? (
         <Modal
           title={inventoryEditor.id ? 'Edit item' : 'Add item'}
-          subtitle={inventoryEditor.id ? inventoryEditor.name : 'Only the name and purchase price are required.'}
-          onClose={() => closeIfClean(inventoryEditorDirty, () => setInventoryEditor(null))}
+          subtitle={
+            inventoryEditor.id
+              ? inventoryEditor.name
+              : inventorySource
+                ? 'Prefilled from the eBay listing and converted to euros. Check the price and shipping before saving.'
+                : 'Only the name and purchase price are required.'
+          }
+          onClose={() => closeIfClean(inventoryEditorDirty, closeInventoryEditor)}
           wide
         >
           <InventoryForm
@@ -535,8 +638,31 @@ function Workspace({ session, theme, onThemeChange }) {
             templates={templates}
             dirtyRef={inventoryEditorDirty}
             onSave={handleSaveInventoryItem}
-            onCancel={() => closeIfClean(inventoryEditorDirty, () => setInventoryEditor(null))}
+            onCancel={() => closeIfClean(inventoryEditorDirty, closeInventoryEditor)}
           />
+        </Modal>
+      ) : null}
+
+      {watchSearchEditor ? (
+        <Modal
+          title={watchSearchEditor.id ? 'Edit search' : 'New eBay search'}
+          subtitle="Adrafteo checks eBay.com for new listings and alerts you."
+          onClose={() => closeIfClean(watchSearchDirty, () => setWatchSearchEditor(null))}
+          wide
+        >
+          <WatchSearchForm
+            initialSearch={watchSearchEditor}
+            limits={watch.status}
+            dirtyRef={watchSearchDirty}
+            onSave={handleSaveWatchSearch}
+            onCancel={() => closeIfClean(watchSearchDirty, () => setWatchSearchEditor(null))}
+          />
+        </Modal>
+      ) : null}
+
+      {showWatchSettings ? (
+        <Modal title="Watch settings" subtitle="How you are alerted, and where your purchases are delivered." onClose={() => setShowWatchSettings(false)} wide>
+          <WatchSettingsPanel watch={watch} onClose={() => setShowWatchSettings(false)} />
         </Modal>
       ) : null}
 

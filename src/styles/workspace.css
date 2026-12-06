@@ -2506,7 +2506,7 @@ button.chip {
     left: 0;
     z-index: 45;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border);
     background: var(--surface);

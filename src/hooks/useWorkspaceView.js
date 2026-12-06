@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export const workspaceViews = ['overview', 'templates', 'inventory']
+export const workspaceViews = ['overview', 'templates', 'inventory', 'watch']
 
 function readView() {
   const view = new URLSearchParams(window.location.search).get('view')

@@ -108,6 +108,24 @@ Code: `mcp/server.js` (tools), `mcp/http.js` (OAuth discovery, token check, Stre
 
 To try it locally, run any MCP client (for example `npx @modelcontextprotocol/inspector`) against a preview deployment's `/mcp` URL.
 
+## eBay Watch
+
+The **Watch** tab alerts sellers when a new eBay.com listing matches a saved search (keywords, excluded words, price range in USD, condition, Buy It Now or auction, check frequency). Detected listings appear in a feed with **Ignore** and **Add to inventory** (prefills an item, converted to EUR).
+
+**How it works.** Supabase `pg_cron` calls `POST /api/watch-run` every minute. The job claims the searches that are due, queries the official eBay Browse API (`sort=newlyListed`), and records listings in `watch_items` with a unique `(search_id, ebay_item_id)` key, so only listings never seen trigger an alert. The first check of a search, and the first check after its criteria change or it is resumed, records existing listings silently; listings created before the search started watching are ignored. Identical searches from several sellers share one eBay call. The job stays under `EBAY_DAILY_CALL_BUDGET`, pauses every call after an eBay `429`, backs off a failing search without blocking the others, and stretches intervals when the planned calls exceed the budget. Notifications go out through Web Push and Telegram, each switchable per seller; email is prepared in the notifier interface but not connected yet.
+
+Code: `watch/` (eBay client, detection rules, job, notifiers, HTTP handlers), `api/watch-run.js`, `api/telegram-webhook.js`, `api/watch-test-notification.js`, `api/ebay-account-deletion.js`, `public/sw.js` (push service worker), `src/pages/WatchPage.jsx`, `src/hooks/useWatch.js`, `src/lib/watch.js` (rules shared by the page and the job). Free-plan limits (3 active searches, every 3 minutes at most) come from `watch_user_limits`; a row per seller overrides them.
+
+### Setup (once)
+
+1. **SQL.** Run `supabase/ebay_watch.sql`. In Supabase → **Database → Extensions**, enable `pg_cron` and `pg_net`. Store the job URL and secret in Vault (see the header of `supabase/ebay_watch_cron.sql`), then run that file.
+2. **eBay.** On developer.ebay.com, create a **Production** keyset (App ID = `EBAY_CLIENT_ID`, Cert ID = `EBAY_CLIENT_SECRET`). Under **Alerts & Notifications → Marketplace Account Deletion**, enter `https://adrafteo.com/api/ebay-account-deletion` and the value of `EBAY_DELETION_VERIFICATION_TOKEN`, then save: eBay validates the endpoint immediately, so deploy with these variables first.
+3. **Telegram.** Create a bot with @BotFather, set `TELEGRAM_BOT_TOKEN`, `VITE_TELEGRAM_BOT_USERNAME` and `TELEGRAM_WEBHOOK_SECRET`, deploy, then run `node --env-file=.env scripts/telegram-set-webhook.mjs`.
+4. **Web Push.** Run `node scripts/generate-vapid-keys.mjs` and set `VITE_WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` and `WEB_PUSH_SUBJECT` (`mailto:` address).
+5. **Vercel.** Add every variable of `.env.example` (Production and Preview), including `SUPABASE_SERVICE_ROLE_KEY` and `WATCH_CRON_SECRET`, and redeploy (`VITE_*` values are read at build time).
+
+Run one cycle from your machine with `node --env-file=.env scripts/watch-run-once.mjs`. Job logs (`[watch] ...` lines) are in Vercel → **Logs**; scheduler runs are in `cron.job_run_details` and `net._http_response`.
+
 ## Checks
 
 ```powershell
@@ -148,8 +166,8 @@ After deployment, add the Vercel URL in Supabase under **Authentication > URL Co
 
 ## Security notes
 
-- Never commit `.env.local`.
-- Never expose a Supabase `service_role` key in the frontend.
+- Never commit `.env` or `.env.local`; `.env.example` lists every variable without values.
+- Never expose a Supabase `service_role` key in the frontend. Only the eBay Watch server functions (`watch/repository.js`) use it, from `SUPABASE_SERVICE_ROLE_KEY`.
 - The Supabase publishable key is designed to be used in the browser, with RLS protecting the data.
 - Feedback is intentionally insert-only from the public application. Read feedback from the Supabase dashboard.
 - `vercel.json` sends security headers on every page. The Content Security Policy starts in report-only mode: check the browser console for violations on the live site, then rename the header to `Content-Security-Policy` to enforce it.
