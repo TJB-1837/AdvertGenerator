@@ -66,6 +66,10 @@ export function WatchSearchForm({ initialSearch, limits, onSave, onCancel, dirty
             />
             <small>The words you would type in the eBay search bar.</small>
           </label>
+          <label className="watch-check span-all">
+            <input type="checkbox" checked={form.title_must_match} onChange={(event) => update('title_must_match', event.target.checked)} />
+            <span>Only listings with every keyword in the title</span>
+          </label>
           <label className="span-all">
             <span>Words to exclude</span>
             <input

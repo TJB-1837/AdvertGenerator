@@ -1432,3 +1432,112 @@ select {
   outline: 3px solid #b0413e;
   outline-offset: 4px;
 }
+
+/* Content pages: breadcrumbs, template examples, tables and landing definition. */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  color: #747887;
+  font-size: .85rem;
+}
+
+.breadcrumbs li + li::before {
+  content: '›';
+  margin-right: 6px;
+}
+
+.breadcrumbs a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.content-page .legal-page__section ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.content-page .legal-page__section li {
+  margin-block: 6px;
+  line-height: 1.7;
+}
+
+.content-page .legal-page__section h2 a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+
+.content-code {
+  margin: 0 0 14px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid #e6dfe2;
+  border-radius: 10px;
+  background: #faf6f7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.content-page .legal-page__section .content-code code {
+  background: none;
+  color: #333745;
+  font-size: .88rem;
+  line-height: 1.7;
+}
+
+.content-table-wrap {
+  margin: 0 0 14px;
+  overflow-x: auto;
+}
+
+.content-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+}
+
+.content-table th,
+.content-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e6dfe2;
+  color: #555968;
+  text-align: right;
+}
+
+.content-table th:first-child {
+  text-align: left;
+}
+
+.content-table thead th {
+  color: #333745;
+  font-weight: 600;
+}
+
+.content-table tbody tr:last-child th,
+.content-table tbody tr:last-child td {
+  font-weight: 600;
+  color: #333745;
+}
+
+.landing-explore {
+  min-width: 0;
+}
+
+.landing-definition,
+.landing-guides-link {
+  margin: 0 0 18px;
+  color: #555968;
+  line-height: 1.7;
+}
+
+.landing-guides-link {
+  margin-top: 18px;
+}
+
+.landing-guides-link a {
+  color: #b0413e;
+  text-underline-offset: 3px;
+}

@@ -121,6 +121,10 @@ test('the job endpoint requires the cron secret', async () => {
   const ok = await handleWatchRun(new Request('https://x/api/watch-run', { method: 'POST', headers: { Authorization: 'Bearer cron-secret' } }), deps)
   assert.equal(ok.status, 200)
   assert.equal(ran, 1)
+
+  const missing = await handleWatchRun(new Request('https://x/api/watch-run', { method: 'POST', headers: { Authorization: 'Bearer cron-secret' } }), { ...deps, config: { ...config, ebay: { ...config.ebay, clientSecret: '' } } })
+  assert.equal(missing.status, 500)
+  assert.deepEqual(await missing.json(), { error: 'not_configured', detail: 'Missing environment variables: EBAY_CLIENT_SECRET' })
 })
 
 test('Telegram linking: valid code links, unknown code explains, /stop unlinks', async () => {

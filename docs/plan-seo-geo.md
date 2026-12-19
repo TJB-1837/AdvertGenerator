@@ -8,6 +8,29 @@ La langue anglaise est confirmée. Les fondations et les premiers contenus sont 
 
 Les contrôles locaux portent sur le HTML généré, les liens, les schémas, les exemples chiffrés, l’affichage sans JavaScript, le mobile, l’hydratation, la navigation et les écrans d’authentification. Il reste à déployer, vérifier les réponses HTTP et redirections de production, tester OAuth réel, contrôler les aperçus sociaux, connecter les outils de mesure et soumettre le sitemap. Les sections suivantes conservent le diagnostic initial et le plan de référence ; elles ne constituent pas un état actuel du code.
 
+## Mise en œuvre V2 — 19 décembre 2026
+
+Constat de départ : aucune page d'adrafteo.com n'apparaît dans les résultats de recherche ; `www.adrafteo.com` servait un doublon en 200 ; eBay Watch, le connecteur Claude et les imports n'avaient aucune page publique.
+
+Fait dans le code :
+
+- Redirection permanente `www.adrafteo.com` → `adrafteo.com` (`vercel.json`).
+- 15 pages indexables (contre 8) : `/ebay-watch`, `/claude-connector`, `/import-shipment-costs`, `/guides` (hub), `/guides/listing-template-examples`, `/guides/allocate-import-shipping-costs`, `/about`. L'exemple chiffré des imports est vérifié contre `allocateShipmentCosts` dans `tests/seo-built.mjs`.
+- Données structurées reliées par `@id` : Organization (logo, fondateur, contact), WebSite, WebApplication (offre gratuite, fonctionnalités), BreadcrumbList sur chaque page, Article daté avec auteur, FAQPage par page, AboutPage/CollectionPage.
+- Fil d'Ariane visible, date de mise à jour et lien auteur sur les guides, maillage interne complet (pied de page, landing, « Continue exploring »).
+- Sitemap avec `lastmod` réel par page ; `llms.txt` et `llms-full.txt` générés au build à partir du même contenu que les pages.
+- Favicon 48 px, apple-touch-icon, icônes 192/512 et manifeste ; logo de la landing allégé (2000 px → 192 px).
+- Définition factuelle unique du produit (`productSummary`) reprise par la landing, llms.txt et le schéma Organization.
+
+## À faire hors code (indispensable pour être indexé)
+
+1. Déployer, puis vérifier `curl -I https://www.adrafteo.com/` → 308 vers `https://adrafteo.com/`.
+2. Google Search Console : ajouter la propriété de domaine `adrafteo.com` (enregistrement TXT chez IONOS), soumettre `https://adrafteo.com/sitemap.xml`, demander l'indexation de `/`, `/ebay-watch`, `/claude-connector`, `/guides/listing-template-examples`.
+3. Bing Webmaster Tools : importer depuis Search Console et soumettre le sitemap. Bing alimente ChatGPT Search, Copilot et d'autres moteurs IA ; IndexNow est disponible dans l'interface.
+4. Vercel → Firewall : vérifier qu'aucune règle « Bot protection / AI bots » ne bloque Googlebot, Bingbot, OAI-SearchBot, PerplexityBot ou Claude-SearchBot.
+5. Premiers liens entrants : profils de marque cohérents (LinkedIn, X, Product Hunt, Indie Hackers, GitHub), annuaires de connecteurs MCP, posts utiles dans les communautés de revendeurs (Reddit r/Flipping, r/eBaySellers, groupes Vinted). Sans liens externes, un nouveau domaine reste très peu exploré.
+6. Après 2 à 4 semaines : relever impressions et requêtes dans Search Console, et tester un petit ensemble fixe de questions dans ChatGPT, Perplexity, Claude et Gemini.
+
 ## Périmètre et limites
 
 Revue du code local : React/Vite, pages publiques, navigation et initialisation de session, métadonnées, JSON-LD, robots.txt, sitemap et llms.txt. Ce document prépare les changements ; aucune modification fonctionnelle n’est effectuée.

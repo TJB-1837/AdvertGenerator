@@ -12,7 +12,7 @@ const makeSearch = (id, overrides = {}) => ({
   id,
   user_id: `user-${id}`,
   name: `Search ${id}`,
-  keywords: `keywords ${id}`,
+  keywords: 'listing',
   excluded_words: [],
   check_interval_minutes: 3,
   watch_since: '2026-12-06T09:00:00Z',

@@ -141,6 +141,8 @@ create table if not exists public.watch_searches (
   check_interval_minutes integer not null default 3 check (check_interval_minutes in (3, 5, 10, 15, 30, 60)),
   is_active boolean not null default true,
   notify boolean not null default true,
+  -- eBay also matches descriptions: by default every keyword must be in the title.
+  title_must_match boolean not null default true,
   -- Maintained by the server. watch_since is the creation, last criteria change or
   -- reactivation: listings created before it never trigger a notification.
   watch_since timestamptz not null default now(),
@@ -155,15 +157,18 @@ create table if not exists public.watch_searches (
   constraint watch_searches_price_range check (min_price is null or max_price is null or min_price <= max_price)
 );
 
+-- Added after the first release: existing installations get the column here.
+alter table public.watch_searches add column if not exists title_must_match boolean not null default true;
+
 create index if not exists watch_searches_user_id_idx on public.watch_searches(user_id);
 create index if not exists watch_searches_due_idx on public.watch_searches(next_check_at) where is_active;
 
 alter table public.watch_searches enable row level security;
 revoke all on public.watch_searches from anon, authenticated;
 grant select, delete on public.watch_searches to authenticated;
-grant insert (user_id, name, keywords, excluded_words, min_price, max_price, condition, buying_option, check_interval_minutes, is_active, notify)
+grant insert (user_id, name, keywords, excluded_words, min_price, max_price, condition, buying_option, check_interval_minutes, is_active, notify, title_must_match)
   on public.watch_searches to authenticated;
-grant update (name, keywords, excluded_words, min_price, max_price, condition, buying_option, check_interval_minutes, is_active, notify)
+grant update (name, keywords, excluded_words, min_price, max_price, condition, buying_option, check_interval_minutes, is_active, notify, title_must_match)
   on public.watch_searches to authenticated;
 
 drop policy if exists "Users can view their watch searches" on public.watch_searches;
@@ -221,6 +226,7 @@ begin
       or new.max_price is distinct from old.max_price
       or new.condition is distinct from old.condition
       or new.buying_option is distinct from old.buying_option
+      or new.title_must_match is distinct from old.title_must_match
       or (new.is_active and not old.is_active) then
       new.watch_since := now();
       new.baseline_at := null;
@@ -234,10 +240,10 @@ begin
       );
     end if;
     if row(new.name, new.keywords, new.excluded_words, new.min_price, new.max_price, new.condition,
-           new.buying_option, new.check_interval_minutes, new.is_active, new.notify)
+           new.buying_option, new.check_interval_minutes, new.is_active, new.notify, new.title_must_match)
        is distinct from
        row(old.name, old.keywords, old.excluded_words, old.min_price, old.max_price, old.condition,
-           old.buying_option, old.check_interval_minutes, old.is_active, old.notify) then
+           old.buying_option, old.check_interval_minutes, old.is_active, old.notify, old.title_must_match) then
       new.updated_at := now();
     end if;
   end if;

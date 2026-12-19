@@ -34,6 +34,7 @@ export function emptyWatchSearch() {
     check_interval_minutes: 3,
     is_active: true,
     notify: true,
+    title_must_match: true,
   }
 }
 
@@ -65,6 +66,17 @@ export function findExcludedWord(title, excludedWords) {
       return needle.trim() !== '' && haystack.includes(needle)
     }) ?? null
   )
+}
+
+// Every keyword must appear in the title. Letters and digits are compared without
+// spaces or punctuation, so "Mega Bloks" also matches "MegaBloks" and "mega-bloks".
+export function titleHasAllKeywords(title, keywords) {
+  const compactTitle = normalizeForMatch(title).replace(/ /g, '')
+  return normalizeForMatch(keywords)
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .every((word) => compactTitle.includes(word))
 }
 
 const parsePrice = (value) => {
@@ -106,6 +118,7 @@ export function validateWatchSearch(form, limits = {}) {
       check_interval_minutes: interval,
       is_active: form.is_active !== false,
       notify: form.notify !== false,
+      title_must_match: form.title_must_match !== false,
     },
   }
 }

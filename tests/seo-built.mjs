@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, access } from 'node:fs/promises'
-import { publicRoutes, faqItems, siteUrl } from '../src/lib/public-content.js'
-import { getItemProfit, getItemRoi } from '../src/lib/workspace.js'
+import { publicRoutes, faqItems, siteUrl, articles } from '../src/lib/public-content.js'
+import { allocateShipmentCosts, getItemProfit, getItemRoi, getShipmentTotal, getShipmentVatAmount } from '../src/lib/workspace.js'
 
 const titles = new Set()
 const sitemap = await readFile('dist/sitemap.xml', 'utf8')
@@ -14,7 +14,23 @@ for (const [path, page] of Object.entries(publicRoutes)) {
   assert.ok(!titles.has(page.title), `${path}: unique title`)
   titles.add(page.title)
   assert.equal(sitemap.includes(`<loc>${siteUrl}${path}</loc>`), !page.noindex)
+  if (!page.noindex) {
+    assert.match(page.updated || '', /^\d{4}-\d{2}-\d{2}$/, `${path}: real lastmod date`)
+    assert.ok(sitemap.includes(`<loc>${siteUrl}${path}</loc><lastmod>${page.updated}</lastmod>`), `${path}: sitemap lastmod`)
+    assert.ok(page.title.length <= 70, `${path}: title length ${page.title.length}`)
+    assert.ok(page.description.length >= 70 && page.description.length <= 170, `${path}: description length ${page.description.length}`)
+  }
   const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(match => JSON.parse(match[1]))
+  if (!page.noindex) {
+    const types = schemas.map(schema => schema['@type'])
+    if (path === '/') for (const type of ['Organization', 'WebSite', 'WebApplication']) assert.ok(types.includes(type), `home: ${type} schema`)
+    else assert.ok(types.includes('BreadcrumbList'), `${path}: breadcrumb schema`)
+    if (articles[path]?.kind === 'guide') {
+      const article = schemas.find(schema => schema['@type'] === 'Article')
+      assert.ok(article.datePublished && article.dateModified && article.author.name, `${path}: article dates and author`)
+    }
+    for (const { question } of articles[path]?.faq || []) assert.ok(html.includes(question), `${path}: page FAQ visible`)
+  }
   if (path === '/' || path === '/faq') {
     const faq = schemas.find(schema => schema['@type'] === 'FAQPage')
     assert.equal(faq.mainEntity.length, faqItems.length)
@@ -22,14 +38,25 @@ for (const [path, page] of Object.entries(publicRoutes)) {
   }
   // Crawl all internal links in the generated body, excluding in-page anchors.
   for (const [, href] of html.matchAll(/href="(\/[^"#?]*)"/g)) {
-    assert.ok(publicRoutes[href] || href === '/app' || href.startsWith('/assets/') || href.startsWith('/logo-'), `${path}: unknown internal link ${href}`)
+    assert.ok(publicRoutes[href] || href === '/app' || href.startsWith('/assets/') || /^\/[\w-]+\.(png|webmanifest)$/.test(href), `${path}: unknown internal link ${href}`)
   }
 }
 const app = await readFile('dist/app/index.html', 'utf8')
 assert.match(app, /noindex, follow/)
 assert.ok(!sitemap.includes('/app'))
 assert.match(await readFile('dist/404.html', 'utf8'), /<h1>Page not found<\/h1>/)
-await access('dist/llms.txt')
+const llms = await readFile('dist/llms.txt', 'utf8')
+const llmsFull = await readFile('dist/llms-full.txt', 'utf8')
+for (const [path, page] of Object.entries(publicRoutes)) {
+  if (!page.noindex) assert.ok(llms.includes(`(${siteUrl}${path})`), `llms.txt lists ${path}`)
+  if (articles[path]) assert.ok(llmsFull.includes(`URL: ${siteUrl}${path}`), `llms-full.txt contains ${path}`)
+}
+for (const icon of ['favicon-48.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest']) await access(`dist/${icon}`)
+const robots = await readFile('dist/robots.txt', 'utf8')
+assert.match(robots, /User-agent: \*\nAllow: \//)
+assert.match(robots, /Sitemap: https:\/\/adrafteo\.com\/sitemap\.xml/)
+const vercel = JSON.parse(await readFile('vercel.json', 'utf8'))
+assert.ok(vercel.redirects.some(rule => rule.permanent && rule.has?.[0]?.value === 'www.adrafteo.com' && rule.destination.startsWith(siteUrl)), 'www redirects to the canonical host')
 const png = await readFile('public/og-image.png')
 assert.equal(png.subarray(1, 4).toString(), 'PNG')
 assert.equal(png.readUInt32BE(16), 1200)
@@ -38,4 +65,13 @@ assert.equal(png.readUInt32BE(20), 630)
 const example = { purchase_price: 60, sale_price: 100, selling_fees: 18, status: 'sold' }
 assert.equal(getItemProfit(example), 22)
 assert.ok(Math.abs(getItemRoi(example) - 36.6666666667) < 0.001)
+// The import shipment guide must agree with the real allocation code.
+const items = [{ id: 'jacket', base_purchase_price: 120, quantity: 1 }, { id: 'sneakers', base_purchase_price: 80, quantity: 1 }]
+const selected = { jacket: 1, sneakers: 1 }
+const shipment = { forwarder_to_home: 30, vat_mode: 'automatic', vat_rate: 20 }
+shipment.vat_amount = getShipmentVatAmount(shipment, 200)
+assert.equal(shipment.vat_amount, 40)
+assert.equal(getShipmentTotal(shipment), 70)
+assert.deepEqual(allocateShipmentCosts(items, selected, { ...shipment, allocation_method: 'value' }).map(row => row.allocated_cost), [42, 28])
+assert.deepEqual(allocateShipmentCosts(items, selected, { ...shipment, allocation_method: 'equal' }).map(row => row.allocated_cost), [35, 35])
 console.log(`SEO checks passed for ${Object.keys(publicRoutes).length} public pages, sitemap, FAQ schemas, private shell, image and profit example.`)

@@ -1,4 +1,8 @@
+# Adrafteo public pages are open to search engines and AI search/answer engines.
+# Private workspace pages send noindex; API endpoints have no public content.
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /mcp
 
 Sitemap: https://adrafteo.com/sitemap.xml

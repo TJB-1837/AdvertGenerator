@@ -26,6 +26,7 @@ test('a valid form becomes the row to save', () => {
     check_interval_minutes: 3,
     is_active: true,
     notify: true,
+    title_must_match: true,
   })
   assert.equal(toWatchSearchForm({ ...payload, id: 'x' }).excluded_words, 'lot, for parts')
 })

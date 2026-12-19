@@ -144,7 +144,7 @@ try {
   await form.getByRole('button', { name: 'Start watching' }).click()
   await page.getByText('Watching “halo” — first check within a minute').waitFor()
   const insert = (await calls()).find((call) => call.table === 'watch_searches' && call.op === 'insert')
-  assert.deepEqual(insert.payload, { name: 'halo', keywords: 'halo', excluded_words: ['lot', 'custom'], min_price: 200, max_price: null, condition: 'any', buying_option: 'any', check_interval_minutes: 3, is_active: true, notify: true, user_id: 'user-1' })
+  assert.deepEqual(insert.payload, { name: 'halo', keywords: 'halo', excluded_words: ['lot', 'custom'], min_price: 200, max_price: null, condition: 'any', buying_option: 'any', check_interval_minutes: 3, is_active: true, notify: true, title_must_match: true, user_id: 'user-1' })
   console.log('PASS: a new search is validated and saved')
 
   // Ignoring is undoable.

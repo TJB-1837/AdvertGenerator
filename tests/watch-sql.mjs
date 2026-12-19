@@ -131,6 +131,11 @@ assert.equal(row.baseline_at, null)
 assert.equal(row.last_error, null)
 assert.equal(row.consecutive_failures, 0)
 assert.ok(new Date(row.watch_since) > new Date(created.watch_since))
+await asService()
+await db.query(`update public.watch_searches set baseline_at = now() where id = $1`, [created.id])
+await asUser(userA)
+await db.query(`update public.watch_searches set title_must_match = false where id = $1`, [created.id])
+assert.equal((await one(`select baseline_at from public.watch_searches where id = $1`, [created.id])).baseline_at, null, 'loosening the title rule is a criteria change')
 console.log('PASS: changing keywords restarts the silent first check')
 
 /* ---------- Feed actions ---------- */

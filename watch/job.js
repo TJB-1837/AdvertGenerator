@@ -89,7 +89,7 @@ export async function runWatchCycle({ repo, ebay, notifiers = [], config, now = 
         for (const search of group) {
           try {
             const status = statusForRun(search)
-            const { rows, excluded, tooOld } = selectListings(result.items, search)
+            const { rows, excluded, offTopic, tooOld } = selectListings(result.items, search)
             const inserted = rows.length ? await repo.insertItems(search, status, rows) : []
             const checkedAt = now()
             await repo.completeSearch(search, {
@@ -101,7 +101,7 @@ export async function runWatchCycle({ repo, ebay, notifiers = [], config, now = 
             summary.checked += 1
             if (status === 'new') summary.newListings += inserted.length
             log.info(
-              `[watch] search=${search.id} ${status === 'baseline' ? 'first check (silent)' : 'checked'} results=${result.items.length} pages=${result.pages} kept=${rows.length} excluded=${excluded} too_old=${tooOld} ${status === 'baseline' ? 'recorded' : 'new'}=${inserted.length} ms=${Date.now() - started}`,
+              `[watch] search=${search.id} ${status === 'baseline' ? 'first check (silent)' : 'checked'} results=${result.items.length} pages=${result.pages} kept=${rows.length} off_topic=${offTopic} excluded=${excluded} too_old=${tooOld} ${status === 'baseline' ? 'recorded' : 'new'}=${inserted.length} ms=${Date.now() - started}`,
             )
           } catch (error) {
             await failSearch(search, error)

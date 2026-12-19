@@ -17,7 +17,8 @@ export async function handleWatchRun(request, { config, createRuntime, run = run
     assertConfig(config, 'supabase', 'ebay')
   } catch (error) {
     console.error(`[watch] ${error.message}`)
-    return json({ error: 'not_configured' }, 500)
+    // Names only, never values, and only for a caller holding the cron secret.
+    return json({ error: 'not_configured', detail: error.message }, 500)
   }
   const summary = await run(createRuntime(config))
   return json(summary)

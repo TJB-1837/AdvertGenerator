@@ -1,6 +1,6 @@
 // Pure detection rules: which eBay results are worth recording, when to check next,
 // and how notifications are batched. No I/O here, so every rule is unit tested.
-import { effectiveIntervalMinutes, findExcludedWord } from '../src/lib/watch.js'
+import { effectiveIntervalMinutes, findExcludedWord, titleHasAllKeywords } from '../src/lib/watch.js'
 
 const minute = 60_000
 export const maxFailureDelayMinutes = 60
@@ -34,19 +34,25 @@ export function toListing(summary) {
 }
 
 /**
- * Keeps the results that belong to this search: valid, not matching an excluded
- * word, and not created before the search started watching (watch_since).
+ * Keeps the results that belong to this search: valid, with every keyword in the
+ * title (unless the search turned that off), not matching an excluded word, and not
+ * created before the search started watching (watch_since).
  */
 export function selectListings(summaries, search) {
   const since = search.watch_since ? new Date(search.watch_since).getTime() : null
   const seen = new Set()
   const rows = []
   let excluded = 0
+  let offTopic = 0
   let tooOld = 0
   for (const summary of summaries) {
     const listing = toListing(summary)
     if (!listing.ebay_item_id || !listing.title || !listing.item_url || seen.has(listing.ebay_item_id)) continue
     seen.add(listing.ebay_item_id)
+    if (search.title_must_match !== false && !titleHasAllKeywords(listing.title, search.keywords)) {
+      offTopic += 1
+      continue
+    }
     if (findExcludedWord(listing.title, search.excluded_words)) {
       excluded += 1
       continue
@@ -57,7 +63,7 @@ export function selectListings(summaries, search) {
     }
     rows.push(listing)
   }
-  return { rows, excluded, tooOld }
+  return { rows, excluded, offTopic, tooOld }
 }
 
 // The first check of a search records what already exists without notifying.

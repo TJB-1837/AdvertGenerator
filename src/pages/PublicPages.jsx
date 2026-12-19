@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { faqItems } from '../lib/public-content'
+import { faqItems, productSummary } from '../lib/public-content'
 import { getOAuthReturnError } from '../lib/auth'
 
 const AuthPanel = lazy(() => import('../components/Account').then(m => ({ default: m.AuthPanel })))
@@ -10,11 +10,12 @@ export function Footer() {
     <nav className="site-footer__nav" aria-label="Footer navigation">
       <a href="/">Home</a><a href="/listing-templates">Listing templates</a>
       <a href="/reseller-inventory">Inventory</a><a href="/reseller-profit-tracking">Profit tracking</a>
-      <a href="/guides/reusable-listing-template">Template guide</a><a href="/guides/resale-cost-and-profit">Profit guide</a>
-      <a href="/pricing">Pricing</a><a href="/faq">FAQ</a>
+      <a href="/import-shipment-costs">Import shipments</a><a href="/ebay-watch">eBay Watch</a>
+      <a href="/claude-connector">Claude connector</a><a href="/guides">Guides</a>
+      <a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/about">About</a>
       <a href="/legal">Legal notice</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a>
     </nav>
-    <p className="site-footer__meta">Adrafteo — listing templates, inventory and profit tracking for independent resellers.</p>
+    <p className="site-footer__meta">Adrafteo — listing templates, inventory and profit tracking for independent resellers. Made in France by Antoine Marmol.</p>
   </footer>
 }
 
@@ -140,7 +141,7 @@ export function FaqPage() {
 
       <article className="legal-page faq-page">
         <p className="legal-page__intro">
-          Clear answers about reusable listing templates, variables, privacy, and advert generation.
+          Clear answers about listing templates, supported marketplaces, inventory and import costs, eBay alerts, the Claude connector and privacy.
         </p>
         <div className="faq-list">
           {faqItems.map((item) => (
@@ -171,6 +172,9 @@ const pricingFeatures = [
   'Multiple marketplace platforms per item',
   'Shipments and inbound cost allocation',
   'Reusable cross variables',
+  'eBay.com new-listing alerts by Telegram and Web Push (up to 3 active searches)',
+  'Claude connector to use your workspace from Claude',
+  'Display amounts in EUR, GBP or USD',
   'Feedback and account management',
 ]
 
@@ -246,7 +250,7 @@ export function LandingPage({ onAuthenticated = () => window.location.assign('/a
           <a className="landing-brand" href="#top" aria-label="Adrafteo home">
             <img
               className="landing-brand__mark"
-              src="/logo-adrafteo-plume-blanche.png"
+              src="/icon-192.png"
               alt=""
               aria-hidden="true"
             />
@@ -275,7 +279,7 @@ export function LandingPage({ onAuthenticated = () => window.location.assign('/a
 
         <section className="landing-hero" id="top">
           <div className="landing-hero__copy landing-hero__copy--centered">
-            <p className="eyebrow">Optimized for resellers on multiple marketplaces</p>
+            <p className="eyebrow">For resellers on Vinted, eBay, Depop and other marketplaces</p>
             <h1>
               Reusable listings. Organised inventory.
               <br />
@@ -304,7 +308,7 @@ export function LandingPage({ onAuthenticated = () => window.location.assign('/a
           >
             <div className="product-preview__topbar">
               <span className="product-preview__logo">
-                <img src="/logo-adrafteo-plume-blanche.png" alt="" aria-hidden="true" />
+                <img src="/icon-192.png" alt="" aria-hidden="true" />
                 Adrafteo
               </span>
               <span className="product-preview__avatar">A</span>
@@ -522,10 +526,17 @@ export function LandingPage({ onAuthenticated = () => window.location.assign('/a
             <p className="eyebrow">Explore the workflow</p>
             <h2 id="explore-heading">From the first draft to the final sale.</h2>
           </div>
+          <div className="landing-explore">
+          <p className="landing-definition">{productSummary}</p>
           <div className="landing-workflow__steps">
             <article><h3>Reusable listing templates</h3><p>See a complete bracket-variable example and how to review your finished copy.</p><a href="/listing-templates">Explore listing templates</a></article>
             <article><h3>Reseller inventory</h3><p>Organise items and lots with their purchase, delivery and shipment costs.</p><a href="/reseller-inventory">Explore inventory tracking</a></article>
             <article><h3>Profit and ROI</h3><p>Understand what a sale earned using acquisition costs and selling fees.</p><a href="/reseller-profit-tracking">Explore profit tracking</a></article>
+            <article><h3>Import shipments</h3><p>Split forwarding, delivery and VAT costs across items by value, per unit or manually.</p><a href="/import-shipment-costs">Explore import cost allocation</a></article>
+            <article><h3>eBay new-listing alerts</h3><p>Save eBay.com searches and get new matches on Telegram or as push notifications.</p><a href="/ebay-watch">Explore eBay Watch</a></article>
+            <article><h3>Claude connector</h3><p>Ask Claude about your stock and margins, or prepare listings from your templates.</p><a href="/claude-connector">Explore the Claude connector</a></article>
+          </div>
+          <p className="landing-guides-link">New to reselling admin? Read the <a href="/guides">practical guides</a>, starting with the <a href="/guides/listing-template-examples">listing template examples</a>.</p>
           </div>
         </section>
 

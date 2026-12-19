@@ -12,7 +12,7 @@ import {
   statusForRun,
   toListing,
 } from '../watch/detect.js'
-import { findExcludedWord, parseExcludedWords } from '../src/lib/watch.js'
+import { findExcludedWord, parseExcludedWords, titleHasAllKeywords } from '../src/lib/watch.js'
 
 const summary = (id, overrides = {}) => ({
   itemId: `v1|${id}|0`,
@@ -76,6 +76,27 @@ test('selection drops excluded titles, listings older than the search and duplic
   assert.deepEqual(rows.map((row) => row.ebay_item_id), ['v1|1|0', 'v1|4|0'])
   assert.equal(excluded, 1)
   assert.equal(tooOld, 1)
+})
+
+test('every keyword must be in the title, unless the search turns it off', () => {
+  // Real results returned by eBay for "Halo Mega": matches found in descriptions.
+  const results = [
+    summary('1', { title: 'Mega Bloks Halo Lot' }),
+    summary('2', { title: 'Sterling 925 6ct Deep Orange Red Garnet Sunflower Pear Oval Cut Mega Star Sz7' }),
+    summary('3', { title: 'PriPara PriPri Live Acrylic Ring Mega-nee' }),
+    summary('4', { title: 'Mega Bloks Halo 97129 UNSC Pelican Gunship 1161 Pcs Lights & Sounds NEW Sealed' }),
+    summary('5', { title: 'COOLANT COOLER THERMOSTAT CALORSTAT BY VERNET TH597380J A FOR JEEP' }),
+    summary('6', { title: 'MEGABLOKS HALO-WARS Warthog' }),
+  ]
+  const strict = selectListings(results, { ...search, keywords: 'Halo Mega', excluded_words: [] })
+  assert.deepEqual(strict.rows.map((row) => row.ebay_item_id), ['v1|1|0', 'v1|4|0', 'v1|6|0'])
+  assert.equal(strict.offTopic, 3)
+  const loose = selectListings(results, { ...search, keywords: 'Halo Mega', excluded_words: [], title_must_match: false })
+  assert.equal(loose.rows.length, 6)
+
+  assert.equal(titleHasAllKeywords('Mega Bloks Halo Lot', 'halo  mega'), true)
+  assert.equal(titleHasAllKeywords('MegaBloks Halo', 'Mega Bloks'), true, 'spacing differences still match')
+  assert.equal(titleHasAllKeywords('Halo Infinite poster', 'Halo Mega'), false)
 })
 
 test('the first check of a search is silent', () => {
