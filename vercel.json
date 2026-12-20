@@ -8,13 +8,29 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/((?!api/|mcp|\\.well-known/).*)",
       "has": [{ "type": "host", "value": "www.adrafteo.com" }],
-      "destination": "https://adrafteo.com/:path*",
+      "destination": "https://adrafteo.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/((?!api/|mcp|\\.well-known/).*)",
+      "has": [{ "type": "host", "value": "adrafteo.vercel.app" }],
+      "destination": "https://adrafteo.com/$1",
       "permanent": true
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "adrafteo.vercel.app" }],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { publicRoutes } from './src/lib/public-content.js'
-import { renderHead } from './src/lib/seo.js'
+import { htmlLang, renderHead } from './src/lib/seo.js'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 
@@ -19,7 +19,7 @@ export default defineConfig({
     apply: 'serve',
     transformIndexHtml(html, context) {
       const path = new URL(context.path, 'http://localhost').pathname.replace(/\/+$/, '') || '/'
-      return html.replace('<!--page-head-->', renderHead(path, publicRoutes[path] || (path === '/app' ? privatePage : path === '/oauth/consent' ? consentPage : missingPage)))
+      return html.replace('<html lang="en">', `<html lang="${htmlLang(path)}">`).replace('<!--page-head-->', renderHead(path, publicRoutes[path] || (path === '/app' ? privatePage : path === '/oauth/consent' ? consentPage : missingPage)))
     },
     configurePreviewServer(server) {
       const output = resolve(server.config.build.outDir)

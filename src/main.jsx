@@ -1,7 +1,17 @@
 import React, { lazy, Suspense } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { PublicSite } from './pages/PublicSite'
+import { splitLocale } from './lib/locales'
 import './styles.css'
+
+// One chunk per language: a page only downloads its own translations.
+const contentLoaders = {
+  en: () => import('./content/en.js'),
+  fr: () => import('./content/fr.js'),
+  es: () => import('./content/es.js'),
+  de: () => import('./content/de.js'),
+  it: () => import('./content/it.js'),
+}
 
 const App = lazy(() => import('./App'))
 const OAuthConsentPage = lazy(() => import('./pages/OAuthConsentPage').then((m) => ({ default: m.OAuthConsentPage })))
@@ -21,11 +31,15 @@ if (workspace) {
   robots.content = 'noindex, follow'
 }
 const loading = <main className="auth-shell"><p>Loading your workspace...</p></main>
-const content = consent
-  ? <Suspense fallback={loading}><OAuthConsentPage /></Suspense>
-  : workspace
-    ? <Suspense fallback={loading}><App /></Suspense>
-    : <PublicSite path={path} />
 
-if (!workspace && !consent && root.hasChildNodes()) hydrateRoot(root, <React.StrictMode>{content}</React.StrictMode>)
-else createRoot(root).render(<React.StrictMode>{content}</React.StrictMode>)
+if (consent || workspace) {
+  createRoot(root).render(<React.StrictMode>{consent
+    ? <Suspense fallback={loading}><OAuthConsentPage /></Suspense>
+    : <Suspense fallback={loading}><App /></Suspense>}</React.StrictMode>)
+} else {
+  contentLoaders[splitLocale(path).locale]().then(({ default: content }) => {
+    const page = <React.StrictMode><PublicSite path={path} content={content} /></React.StrictMode>
+    if (root.hasChildNodes()) hydrateRoot(root, page)
+    else createRoot(root).render(page)
+  })
+}

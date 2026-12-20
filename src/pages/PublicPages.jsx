@@ -1,16 +1,20 @@
-import { faqItems } from '../lib/public-content'
+import { fill, useSite } from '../lib/site-context'
+import { LanguageLinks } from '../components/LanguageMenu'
 
 export function Footer() {
+  const { t, lp } = useSite()
+  const f = t.ui.footer
   return <footer className="site-footer">
-    <nav className="site-footer__nav" aria-label="Footer navigation">
-      <a href="/">Home</a><a href="/listing-templates">Listing templates</a>
-      <a href="/reseller-inventory">Inventory</a><a href="/reseller-profit-tracking">Profit tracking</a>
-      <a href="/import-shipment-costs">Import shipments</a><a href="/ebay-watch">eBay Watch</a>
-      <a href="/claude-connector">Claude connector</a><a href="/guides">Guides</a>
-      <a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/about">About</a>
-      <a href="/legal">Legal notice</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a>
+    <nav className="site-footer__nav" aria-label={t.ui.footerNav}>
+      <a href={lp('/')}>{f.home}</a><a href={lp('/listing-templates')}>{f.listingTemplates}</a>
+      <a href={lp('/reseller-inventory')}>{f.inventory}</a><a href={lp('/reseller-profit-tracking')}>{f.profit}</a>
+      <a href={lp('/import-shipment-costs')}>{f.imports}</a><a href={lp('/ebay-watch')}>{f.ebayWatch}</a>
+      <a href={lp('/claude-connector')}>{f.claude}</a><a href={lp('/guides')}>{f.guides}</a>
+      <a href={lp('/pricing')}>{f.pricing}</a><a href={lp('/faq')}>{f.faq}</a><a href={lp('/about')}>{f.about}</a>
+      <a href="/legal">{f.legal}</a><a href="/privacy">{f.privacy}</a><a href="/terms">{f.terms}</a>
     </nav>
-    <p className="site-footer__meta">Adrafteo — listing templates, inventory and profit tracking for independent resellers. Made in France by Antoine Marmol.</p>
+    <LanguageLinks />
+    <p className="site-footer__meta">{f.meta}</p>
   </footer>
 }
 
@@ -123,29 +127,43 @@ export function LegalPage({ page }) {
 }
 
 export function FaqPage() {
+  const { t, lp } = useSite()
+  const page = t.faqPage
+  const topics = [...new Set(t.faqItems.map(item => item.topic))]
   return (
     <main className="legal-shell">
       <header className="legal-header">
         <div>
-          <a className="button button--ghost faq-pricing-button" href="/pricing">Pricing</a>
+          <a className="button button--ghost faq-pricing-button" href={lp('/pricing')}>{page.pricing}</a>
           <p className="eyebrow">Adrafteo</p>
-          <h1>Frequently asked questions</h1>
+          <h1>{page.title}</h1>
         </div>
-        <a className="button button--ghost" href="/">Home</a>
+        <a className="button button--ghost" href={lp('/')}>{t.ui.nav.home}</a>
       </header>
 
       <article className="legal-page faq-page">
-        <p className="legal-page__intro">
-          Clear answers about listing templates, supported marketplaces, inventory and import costs, eBay alerts, the Claude connector and privacy.
-        </p>
-        <div className="faq-list">
-          {faqItems.map((item) => (
-            <details key={item.question}>
-              <summary>{item.question}</summary>
-              <p>{item.answer}</p>
-            </details>
-          ))}
-        </div>
+        <p className="legal-page__intro">{page.intro}</p>
+        {topics.map(topic => (
+          <section key={topic} className="legal-page__section">
+            <h2>{topic}</h2>
+            <div className="faq-list">
+              {t.faqItems.filter(item => item.topic === topic).map(item => (
+                <details key={item.question}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        ))}
+        <section className="legal-page__section">
+          <h2>{page.stillTitle}</h2>
+          <p>{fill(page.still, {
+            email: <a href="mailto:adrafteo@gmail.com">adrafteo@gmail.com</a>,
+            guides: <a href={lp('/guides')}>{page.stillGuides}</a>,
+            pricing: <a href={lp('/pricing')}>{page.stillPricing}</a>,
+          })}</p>
+        </section>
       </article>
 
       <Footer />
@@ -153,71 +171,56 @@ export function FaqPage() {
   )
 }
 
-const pricingFeatures = [
-  'Reusable marketplace listing templates',
-  'Dynamic variables for titles and descriptions',
-  'Client-side advert generation',
-  'Copy ready-to-post listing text',
-  'Multi-marketplace workflows',
-  'Personal templates protected by your account',
-  'Inventory item tracking',
-  'Inventory lots and item grouping',
-  'Purchase, target sale, and realised sale values',
-  'Profit and ROI calculations',
-  'Multiple marketplace platforms per item',
-  'Shipments and inbound cost allocation',
-  'Reusable cross variables',
-  'eBay.com new-listing alerts by Telegram and Web Push (up to 3 active searches)',
-  'Claude connector to use your workspace from Claude',
-  'Display amounts in EUR, GBP or USD',
-  'Feedback and account management',
-]
-
 export function PricingPage() {
+  const { t, lp } = useSite()
+  const page = t.pricing
   return (
     <main className="legal-shell">
       <header className="legal-header">
         <div>
           <p className="eyebrow">Adrafteo</p>
-          <h1>Simple pricing.</h1>
+          <h1>{page.title}</h1>
         </div>
-        <a className="button button--ghost" href="/">Home</a>
+        <a className="button button--ghost" href={lp('/')}>{t.ui.nav.home}</a>
       </header>
 
       <article className="legal-page pricing-page">
-        <p className="legal-page__intro">
-          Everything available in Adrafteo is included in the Free plan during the beta.
-        </p>
+        <p className="legal-page__intro">{page.intro}</p>
+        <h2 className="pricing-heading">{page.included}</h2>
         <div className="pricing-table-wrap">
           <table className="pricing-table">
             <thead>
               <tr>
-                <th scope="col">Features</th>
+                <th scope="col">{page.featuresColumn}</th>
                 <th scope="col">
-                  <span className="pricing-plan-name">Free</span>
-                  <small>During beta</small>
+                  <span className="pricing-plan-name">{page.plan}</span>
+                  <small>{page.planNote}</small>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {pricingFeatures.map((feature) => (
+              {page.features.map(feature => (
                 <tr key={feature}>
                   <th scope="row">{feature}</th>
-                  <td aria-label={`${feature}: included`}>
-                    <span className="pricing-check" aria-hidden="true">
-                      ✓
-                    </span>
+                  <td aria-label={`${feature}: ${page.includedLabel}`}>
+                    <span className="pricing-check" aria-hidden="true">✓</span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="pricing-note">
-          No payment is required while Adrafteo is in beta. Future plans will be communicated before
-          any change to access or pricing.
-        </p>
-        <a className="button button--primary" href="/app">Open your free workspace</a>
+        <section className="legal-page__section">
+          <h2>{page.afterTitle}</h2>
+          <p>{page.after}</p>
+        </section>
+        <section className="legal-page__section">
+          <h2>{page.questionsTitle}</h2>
+          <div className="faq-list">
+            {t.pricingFaq.map(({ question, answer }) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+          </div>
+        </section>
+        <a className="button button--primary" href="/app">{page.cta}</a>
       </article>
 
       <Footer />

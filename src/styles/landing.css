@@ -331,6 +331,13 @@
   font-weight: 600;
 }
 
+.lp-window__bar > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .lp-dots {
   display: inline-flex;
   gap: 6px;

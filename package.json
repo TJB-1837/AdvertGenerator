@@ -12,7 +12,8 @@
     "test:sql": "node tests/inventory-sql.mjs && node tests/quantity-lots-sql.mjs && node tests/inventory-integrity-sql.mjs && node tests/shipment-arrival-sql.mjs && node tests/watch-sql.mjs",
     "test:built": "node tests/seo-built.mjs",
     "test:browser": "node tests/auth-browser.mjs && node tests/import-shipment-browser.mjs && node tests/overview-charts-browser.mjs && node tests/quantity-lots-browser.mjs && node tests/modal-browser.mjs && node tests/workspace-browser.mjs && node tests/oauth-consent-browser.mjs && node tests/seo-browser.mjs && node tests/watch-browser.mjs",
-    "check": "npm run lint && npm test && npm run test:sql && npm run build && npm run test:built"
+    "check": "npm run lint && npm test && npm run test:sql && npm run build && npm run test:built",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

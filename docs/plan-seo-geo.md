@@ -22,6 +22,17 @@ Fait dans le code :
 - Favicon 48 px, apple-touch-icon, icônes 192/512 et manifeste ; logo de la landing allégé (2000 px → 192 px).
 - Définition factuelle unique du produit (`productSummary`) reprise par la landing, llms.txt et le schéma Organization.
 
+## Version multilingue — 20 décembre 2026
+
+Site public disponible en anglais (racine), français (`/fr`), espagnol (`/es`), allemand (`/de`) et italien (`/it`) : 75 pages indexables, toutes pré-rendues.
+
+- Contenu par langue dans `src/content/<langue>.js` (structure identique à `en.js`) ; faits communs (dates, types de pages) dans `src/lib/site.js`. Chaque page ne télécharge que sa langue.
+- Chaque page porte son `<html lang>`, des `hreflang` réciproques vers les 5 versions plus `x-default` (anglais), `og:locale`, et des données structurées dans sa langue. Le sitemap liste les 75 URL avec leurs alternatives `xhtml:link`.
+- Adaptations locales : plateformes (Leboncoin, Wallapop, Milanuncios, Kleinanzeigen, Subito), variables de modèles traduites, formats de nombres et de dates.
+- Restent en anglais : pages légales (non indexées), espace de travail `/app`, écran de connexion, page 404.
+- `tests/seo-built.mjs` vérifie pour chaque page : langue, hreflang, alternatives du sitemap, FAQ dans la bonne langue et absence de texte d'une autre langue.
+- Pour ajouter une langue : créer `src/content/<code>.js` sur le modèle de `en.js`, l'ajouter à `src/lib/locales.js`, à `src/main.jsx`, à `src/entry-server.jsx` et à `src/lib/public-content.js`.
+
 ## À faire hors code (indispensable pour être indexé)
 
 1. Déployer, puis vérifier `curl -I https://www.adrafteo.com/` → 308 vers `https://adrafteo.com/`.
