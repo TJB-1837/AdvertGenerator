@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureId = '\0virtual:auth-preview.jsx'
 const mockId = '\0virtual:auth-supabase'
 const mock = `export const supabase={auth:{async signInWithOAuth(options){window.__oauthOptions=options;if(window.__oauthMode==='throw')throw new Error('Network unavailable');return window.__oauthMode==='error'?{error:{message:'Google provider is not enabled'}}:{data:{url:'https://accounts.google.com/example'},error:null}},async signUp(options){window.__signup=options;return {data:{session:window.__signupSession?{user:{id:'test'}}:null},error:null}},async signInWithPassword(options){window.__signin=options;return {data:{session:{user:{id:'test'}}},error:null}}}}`
-const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {LandingPage} from '/src/pages/PublicPages.jsx';import '/src/styles.css';createRoot(document.getElementById('root')).render(React.createElement(LandingPage,{onOpenLegalPage:()=>{},onOpenFaq:()=>{},onOpenPricing:()=>{},onAuthenticated:session=>{window.__authenticated=session}}));`
+const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {LandingPage} from '/src/pages/LandingPage.jsx';import '/src/styles.css';createRoot(document.getElementById('root')).render(React.createElement(LandingPage,{onOpenLegalPage:()=>{},onOpenFaq:()=>{},onOpenPricing:()=>{},onAuthenticated:session=>{window.__authenticated=session}}));`
 const server = await createServer({
   root,
   appType: 'custom',

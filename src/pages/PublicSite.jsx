@@ -1,4 +1,5 @@
-import { Footer, FaqPage, LandingPage, LegalPage, PricingPage } from './PublicPages'
+import { Footer, FaqPage, LegalPage, PricingPage } from './PublicPages'
+import { LandingPage } from './LandingPage'
 import { articles, author, breadcrumbs, featurePaths, guidePaths, publicRoutes } from '../lib/public-content'
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
